@@ -1,0 +1,840 @@
+<div class="admin-forum-container">
+
+  <!-- ══════ STATS ROW ══════ -->
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="stat-icon posts-icon">📝</div>
+      <div class="stat-info">
+        <span class="stat-label">Total Discussions</span>
+        <span class="stat-value">{{ posts.length }}</span>
+      </div>
+    </div>
+    <div class="stat-card clickable-stat" (click)="postFilter='PENDING'; activeTab='posts'">
+      <div class="stat-icon pending-icon">⏳</div>
+      <div class="stat-info">
+        <span class="stat-label">En attente d'approbation</span>
+        <span class="stat-value" [class.urgent]="pendingPostsCount > 0">{{ pendingPostsCount }}</span>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon active-icon">✅</div>
+      <div class="stat-info">
+        <span class="stat-label">Publiés</span>
+        <span class="stat-value">{{ getCountByStatus('PUBLISHED') }}</span>
+      </div>
+    </div>
+    <div class="stat-card report-stat" (click)="activeTab='reports'">
+      <div class="stat-icon report-icon">🚩</div>
+      <div class="stat-info">
+        <span class="stat-label">Signalements en attente</span>
+        <span class="stat-value" [class.urgent]="pendingCount > 0">{{ pendingCount }}</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════ TABS ══════ -->
+  <div class="admin-tabs">
+    <button class="admin-tab" [class.active]="activeTab === 'posts'" (click)="onTabChange('posts')">
+      📝 Modération des Posts
+      <span class="tab-badge" *ngIf="pendingPostsCount > 0">{{ pendingPostsCount }}</span>
+    </button>
+    <button class="admin-tab" [class.active]="activeTab === 'reports'" (click)="onTabChange('reports')">
+      🚩 Signalements
+      <span class="tab-badge" *ngIf="pendingCount > 0">{{ pendingCount }}</span>
+    </button>
+    <button class="admin-tab stats-tab" [class.active]="activeTab === 'stats'" (click)="onTabChange('stats')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
+        <path d="M18 20V10"></path><path d="M12 20V4"></path><path d="M6 20v-6"></path>
+      </svg>
+      Statistiques
+    </button>
+  </div>
+
+  <!-- ══════ TAB : POSTS ══════ -->
+  <div class="table-card" *ngIf="activeTab === 'posts'">
+    <div class="card-header">
+      <h3>File de Modération</h3>
+      <div style="display:flex;gap:0.6rem;align-items:center;">
+        <!-- Filtres de statut -->
+        <div class="report-filter-group">
+          <button class="filter-btn" [class.active]="postFilter === 'ALL'" (click)="postFilter='ALL'">Tous</button>
+          <button class="filter-btn pending" [class.active]="postFilter === 'PENDING'" (click)="postFilter='PENDING'">En attente</button>
+          <button class="filter-btn published" [class.active]="postFilter === 'PUBLISHED'" (click)="postFilter='PUBLISHED'">Publiés</button>
+          <button class="filter-btn archived" [class.active]="postFilter === 'DRAFT'" (click)="postFilter='DRAFT'">Refusés</button>
+        </div>
+        <button class="btn-refresh" (click)="loadAllPosts()">Actualiser</button>
+      </div>
+    </div>
+
+    <div *ngIf="isLoading" class="empty-state"><p>Chargement...</p></div>
+
+    <div class="table-responsive" *ngIf="!isLoading">
+      <table class="admin-table">
+        <thead>
+        <tr>
+          <th>Auteur</th>
+          <th>Titre</th>
+          <th>Soumis le</th>
+          <th>Statut</th>
+          <th>Interactions</th>
+          <th style="text-align:center;">Modérer</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr *ngFor="let post of filteredPosts"
+            [class.row-pending]="post.status === 'PENDING'"
+            [class.row-archived]="post.status === 'DRAFT'"
+            style="cursor:pointer;"
+            (click)="openPostModal(post)">
+          <td class="author-cell">
+            <div class="author-pill">
+              <div class="author-avatar">{{ (post.username || 'U').charAt(0).toUpperCase() }}</div>
+              <span>{{ post.username || (post.userId?.substring(0,8) + '...') }}</span>
+            </div>
+          </td>
+          <td class="title-cell">
+            <strong>{{ post.title }}</strong>
+            <div class="post-preview-text">{{ post.content | slice:0:80 }}{{ (post.content.length || 0) > 80 ? '...' : '' }}</div>
+          </td>
+          <td style="white-space:nowrap;color:#64748b;">{{ formatDate(post.createdAt) }}</td>
+          <td>
+            <span class="status-badge" [ngClass]="getStatusClass(post.status)">{{ post.status === 'DRAFT' ? 'REFUSÉ' : post.status }}</span>
+          </td>
+          <td>
+            <div class="mini-stats">
+              <span title="Réactions">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14" style="vertical-align:middle; margin-right:2px; color:#ef4444;">
+                  <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l8.84-8.84 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+                </svg>
+                {{ post.likesCount || 0 }}
+              </span>
+              <span title="Commentaires">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14" style="vertical-align:middle; margin-right:2px; color:#6366f1;">
+                  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                </svg>
+                {{ post.commentsCount || 0 }}
+              </span>
+            </div>
+          </td>
+          <td class="actions-cell" style="text-align:center;">
+            <button class="btn-view-detail" (click)="$event.stopPropagation(); openPostModal(post)" title="Voir le détail complet">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>
+              </svg>
+              Examiner
+            </button>
+          </td>
+        </tr>
+        </tbody>
+      </table>
+
+      <div *ngIf="filteredPosts.length === 0" class="empty-state">
+        <span style="font-size:2.5rem;">✨</span>
+        <p>Aucun post {{ postFilter !== 'ALL' ? 'avec le statut ' + postFilter : '' }} à afficher.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════ TAB : REPORTS ══════ -->
+  <div class="table-card" *ngIf="activeTab === 'reports'">
+    <div class="card-header">
+      <h3>Signalements des Utilisateurs</h3>
+      <div style="display:flex; gap:0.6rem; align-items:center;">
+        <div class="report-filter-group">
+          <button class="filter-btn" [class.active]="reportFilter === 'ALL'" (click)="reportFilter='ALL'">Tous</button>
+          <button class="filter-btn pending" [class.active]="reportFilter === 'PENDING'" (click)="reportFilter='PENDING'">En attente</button>
+          <button class="filter-btn reviewed" [class.active]="reportFilter === 'REVIEWED'" (click)="reportFilter='REVIEWED'">Traités</button>
+        </div>
+        <button class="btn-refresh" (click)="loadAllReports()">Actualiser</button>
+      </div>
+    </div>
+
+    <div *ngIf="isLoadingReports" class="empty-state"><p>Chargement des signalements...</p></div>
+
+    <div class="table-responsive" *ngIf="!isLoadingReports">
+      <table class="admin-table">
+        <thead>
+        <tr>
+          <th>Date</th>
+          <th>Cible</th>
+          <th>Raison</th>
+          <th>Description</th>
+          <th>Statut</th>
+          <th>Action</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr *ngFor="let report of filteredReports"
+            [class.row-pending]="report.status === 'PENDING'"
+            [class.row-reviewed]="report.status === 'REVIEWED'">
+          <td style="white-space:nowrap;">{{ report.createdAt | date:'dd/MM/yy HH:mm' }}</td>
+          <td><span class="target-badge">{{ getReportTargetLabel(report) }}</span></td>
+          <td><span class="reason-tag">{{ report.reason }}</span></td>
+          <td style="max-width:200px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" [title]="report.description || ''">
+            {{ report.description || '—' }}
+          </td>
+          <td>
+            <span class="status-badge" [ngClass]="report.status === 'PENDING' ? 'badge-pending' : 'badge-published'">
+              {{ report.status }}
+            </span>
+          </td>
+          <td class="actions-cell" style="display:flex;gap:0.4rem;flex-wrap:wrap;align-items:center;">
+            <!-- Bouton principal : ouvrir modal d'examen -->
+            <button class="btn-view-detail" (click)="openReportExam(report)" title="Examiner le contenu signalé">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>
+              </svg>
+              Examiner
+            </button>
+            <!-- Traitement rapide sans ouvrir le modal -->
+            <button *ngIf="report.status === 'PENDING'" class="btn-mark-reviewed" (click)="markReviewed(report)" title="Marquer traité sans examiner">
+              ✅
+            </button>
+            <span *ngIf="report.status === 'REVIEWED'" style="color:#22c55e;font-size:0.85rem;font-weight:600;">✓ Traité</span>
+          </td>
+        </tr>
+        </tbody>
+      </table>
+      <div *ngIf="filteredReports.length === 0" class="empty-state">
+        <span style="font-size:2.5rem;">🎉</span>
+        <p>Aucun signalement pour le moment.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════════════
+       TAB : STATISTIQUES
+  ══════════════════════════════════════════════════════════════════════ -->
+  <div class="stats-dashboard" *ngIf="activeTab === 'stats'">
+
+    <!-- Loading state -->
+    <div *ngIf="isLoadingStats" class="stats-loading">
+      <div class="stats-loading-spinner"></div>
+      <span>Chargement des statistiques...</span>
+    </div>
+
+    <div *ngIf="!isLoadingStats && stats" class="stats-content" >
+
+      <!-- ═══ HEADER ═══ -->
+      <div class="stats-header">
+        <div>
+          <h3 class="stats-main-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="22" height="22">
+              <path d="M18 20V10"></path><path d="M12 20V4"></path><path d="M6 20v-6"></path>
+            </svg>
+            Tableau de Bord du Forum
+          </h3>
+          <p class="stats-subtitle">Vue d'ensemble et analyse de l'activité</p>
+        </div>
+        <button class="btn-refresh" (click)="refreshStats()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14" style="margin-right:4px;">
+            <path d="M23 4v6h-6"></path><path d="M1 20v-6h6"></path>
+            <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+          </svg>
+          Actualiser
+        </button>
+      </div>
+
+      <!-- ═══ KPI CARDS ═══ -->
+      <div class="kpi-grid">
+        <div class="kpi-card kpi-posts">
+          <div class="kpi-icon-wrap">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="24" height="24">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+              <polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line>
+              <line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline>
+            </svg>
+          </div>
+          <div class="kpi-data">
+            <span class="kpi-value">{{ stats.totalPosts }}</span>
+            <span class="kpi-label">Discussions</span>
+          </div>
+          <div class="kpi-avg">~{{ stats.avgCommentsPerPost }} comm./post</div>
+        </div>
+
+        <div class="kpi-card kpi-comments">
+          <div class="kpi-icon-wrap">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="24" height="24">
+              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+            </svg>
+          </div>
+          <div class="kpi-data">
+            <span class="kpi-value">{{ stats.totalComments }}</span>
+            <span class="kpi-label">Commentaires</span>
+          </div>
+          <div class="kpi-avg">~{{ stats.avgCommentsPerPost }} par post</div>
+        </div>
+
+        <div class="kpi-card kpi-reactions">
+          <div class="kpi-icon-wrap">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="24" height="24">
+              <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l8.84-8.84 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+            </svg>
+          </div>
+          <div class="kpi-data">
+            <span class="kpi-value">{{ stats.totalReactions }}</span>
+            <span class="kpi-label">Réactions</span>
+          </div>
+          <div class="kpi-avg">~{{ stats.avgReactionsPerPost }} par post</div>
+        </div>
+
+        <div class="kpi-card kpi-views">
+          <div class="kpi-icon-wrap">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="24" height="24">
+              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+              <circle cx="12" cy="12" r="3"></circle>
+            </svg>
+          </div>
+          <div class="kpi-data">
+            <span class="kpi-value">{{ stats.totalViews }}</span>
+            <span class="kpi-label">Vues Totales</span>
+          </div>
+          <div class="kpi-avg">~{{ stats.avgViewsPerPost }} par post</div>
+        </div>
+
+        <div class="kpi-card kpi-reports">
+          <div class="kpi-icon-wrap">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="24" height="24">
+              <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"></path>
+              <line x1="4" y1="22" x2="4" y2="15"></line>
+            </svg>
+          </div>
+          <div class="kpi-data">
+            <span class="kpi-value">{{ stats.totalReports }}</span>
+            <span class="kpi-label">Signalements</span>
+          </div>
+          <div class="kpi-avg">{{ stats.reportsPerStatus?.['PENDING'] || 0 }} en attente</div>
+        </div>
+      </div>
+
+      <!-- ═══ CHARTS SECTION ═══ -->
+      <div class="charts-grid">
+
+        <!-- ─── Répartition par statut ─── -->
+        <div class="chart-card">
+          <h4 class="chart-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
+              <rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect>
+              <rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect>
+            </svg>
+            Posts par Statut
+          </h4>
+          <div class="bar-chart">
+            <div class="bar-item" *ngFor="let entry of objectEntries(stats.postsPerStatus)">
+              <div class="bar-label-row">
+                <span class="bar-label">{{ getStatusLabel(entry[0]) }}</span>
+                <span class="bar-value">{{ entry[1] }}</span>
+              </div>
+              <div class="bar-track">
+                <div class="bar-fill" 
+                     [style.width.%]="getBarPercent(entry[1], stats.postsPerStatus)"
+                     [style.background]="getStatusColor(entry[0])">
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ─── Réactions par type ─── -->
+        <div class="chart-card">
+          <h4 class="chart-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
+              <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l8.84-8.84 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+            </svg>
+            Réactions par Type
+          </h4>
+          <div class="reaction-bars">
+            <div class="reaction-bar-item" *ngFor="let entry of objectEntries(stats.reactionsPerType)">
+              <div class="reaction-emoji-label">
+                <span class="reaction-emoji-big">{{ getReactionEmoji(entry[0]) }}</span>
+                <span class="reaction-type-name">{{ entry[0] }}</span>
+              </div>
+              <div class="bar-track reaction-track">
+                <div class="bar-fill" 
+                     [style.width.%]="getBarPercent(entry[1], stats.reactionsPerType)"
+                     [style.background]="getReactionColor(entry[0])">
+                </div>
+              </div>
+              <span class="reaction-bar-count">{{ entry[1] }}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- ─── Activité 7 jours ─── -->
+        <div class="chart-card chart-card-wide">
+          <h4 class="chart-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
+              <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+            </svg>
+            Activité des 7 Derniers Jours
+          </h4>
+          <div class="activity-chart">
+            <div class="activity-bars">
+              <div class="activity-day" *ngFor="let day of stats.postsPerDay; let i = index">
+                <div class="activity-bar-group">
+                  <div class="activity-bar bar-posts" 
+                       [style.height.%]="getActivityBarHeight(day.count, stats.postsPerDay)"
+                       [title]="day.count + ' post(s)'">
+                    <span class="activity-bar-tooltip" *ngIf="day.count > 0">{{ day.count }}</span>
+                  </div>
+                  <div class="activity-bar bar-comments" 
+                       [style.height.%]="getActivityBarHeight(stats.commentsPerDay[i]?.count || 0, stats.commentsPerDay)"
+                       [title]="(stats.commentsPerDay[i]?.count || 0) + ' commentaire(s)'">
+                    <span class="activity-bar-tooltip" *ngIf="(stats.commentsPerDay[i]?.count || 0) > 0">{{ stats.commentsPerDay[i]?.count }}</span>
+                  </div>
+                </div>
+                <div class="activity-day-label">
+                  <span class="day-name">{{ formatDayLabel(day.date) }}</span>
+                  <span class="day-date">{{ formatDayShort(day.date) }}</span>
+                </div>
+              </div>
+            </div>
+            <div class="activity-legend">
+              <span class="legend-item"><span class="legend-dot legend-posts"></span> Posts</span>
+              <span class="legend-item"><span class="legend-dot legend-comments"></span> Commentaires</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- ─── Signalements par raison (Donut) ─── -->
+        <div class="chart-card" *ngIf="stats.reportsPerReason && objectEntries(stats.reportsPerReason).length > 0">
+          <h4 class="chart-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
+              <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"></path>
+              <line x1="4" y1="22" x2="4" y2="15"></line>
+            </svg>
+            Signalements par Raison
+          </h4>
+          <div class="donut-container">
+            <div class="donut-chart" [style.background]="getDonutGradient()">
+              <div class="donut-hole">
+                <span class="donut-total">{{ stats.totalReports }}</span>
+                <span class="donut-label">Total</span>
+              </div>
+            </div>
+            <div class="donut-legend">
+              <div class="donut-legend-item" *ngFor="let entry of objectEntries(stats.reportsPerReason); let i = index">
+                <span class="donut-legend-dot" [style.background]="getDonutLegendColor(i)"></span>
+                <span class="donut-legend-text">{{ entry[0] }}</span>
+                <span class="donut-legend-value">{{ entry[1] }} ({{ getReasonPercent(entry[1]) }}%)</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ─── Signalements par raison : état vide ─── -->
+        <div class="chart-card" *ngIf="!stats.reportsPerReason || objectEntries(stats.reportsPerReason).length === 0">
+          <h4 class="chart-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
+              <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"></path>
+              <line x1="4" y1="22" x2="4" y2="15"></line>
+            </svg>
+            Signalements par Raison
+          </h4>
+          <div class="empty-chart-state">
+            <span>🎉</span>
+            <p>Aucun signalement enregistré</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ TABLES SECTION ═══ -->
+      <div class="tables-grid">
+
+        <!-- ─── Top 5 Posts ─── -->
+        <div class="ranking-card">
+          <h4 class="chart-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
+              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+            </svg>
+            Top 5 Discussions Populaires
+          </h4>
+          <div *ngIf="stats.topPosts && stats.topPosts.length > 0">
+            <table class="ranking-table">
+              <thead>
+              <tr>
+                <th>#</th>
+                <th>Titre</th>
+                <th>Auteur</th>
+                <th>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="13" height="13" style="color:#ef4444;vertical-align:middle;">
+                    <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l8.84-8.84 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+                  </svg>
+                </th>
+                <th>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="13" height="13" style="color:#6366f1;vertical-align:middle;">
+                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                  </svg>
+                </th>
+                <th>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="13" height="13" style="color:#64748b;vertical-align:middle;">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle>
+                  </svg>
+                </th>
+              </tr>
+              </thead>
+              <tbody>
+              <tr *ngFor="let post of stats.topPosts; let i = index" class="ranking-row">
+                <td>
+                  <span class="rank-badge" [class.rank-gold]="i === 0" [class.rank-silver]="i === 1" [class.rank-bronze]="i === 2">
+                    {{ i + 1 }}
+                  </span>
+                </td>
+                <td class="rank-title">{{ post.title | slice:0:40 }}{{ post.title.length > 40 ? '...' : '' }}</td>
+                <td>
+                  <div class="rank-author">
+                    <div class="rank-avatar">{{ post.username.charAt(0).toUpperCase() }}</div>
+                    <span>{{ post.username }}</span>
+                  </div>
+                </td>
+                <td class="rank-metric rank-reactions">{{ post.likesCount }}</td>
+                <td class="rank-metric rank-comments">{{ post.commentsCount }}</td>
+                <td class="rank-metric rank-views">{{ post.viewsCount }}</td>
+              </tr>
+              </tbody>
+            </table>
+          </div>
+          <div *ngIf="!stats.topPosts || stats.topPosts.length === 0" class="empty-chart-state">
+            <span>📝</span>
+            <p>Aucune discussion pour le moment</p>
+          </div>
+        </div>
+
+        <!-- ─── Top 5 Contributeurs ─── -->
+        <div class="ranking-card">
+          <h4 class="chart-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+              <circle cx="9" cy="7" r="4"></circle>
+              <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+              <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+            </svg>
+            Top 5 Contributeurs
+          </h4>
+          <div *ngIf="stats.topContributors && stats.topContributors.length > 0">
+            <div class="contributor-list">
+              <div class="contributor-item" *ngFor="let user of stats.topContributors; let i = index">
+                <span class="rank-badge" [class.rank-gold]="i === 0" [class.rank-silver]="i === 1" [class.rank-bronze]="i === 2">
+                  {{ i + 1 }}
+                </span>
+                <div class="contributor-avatar">{{ user.username.charAt(0).toUpperCase() }}</div>
+                <div class="contributor-info">
+                  <span class="contributor-name">{{ user.username }}</span>
+                  <div class="contributor-stats">
+                    <span class="contrib-stat">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="12" height="12">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                        <polyline points="14 2 14 8 20 8"></polyline>
+                      </svg>
+                      {{ user.postCount }} posts
+                    </span>
+                    <span class="contrib-stat">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="12" height="12">
+                        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                      </svg>
+                      {{ user.commentCount }} comm.
+                    </span>
+                  </div>
+                </div>
+                <div class="contributor-total">
+                  {{ user.postCount + user.commentCount }}
+                  <small>total</small>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div *ngIf="!stats.topContributors || stats.topContributors.length === 0" class="empty-chart-state">
+            <span>👥</span>
+            <p>Aucun contributeur pour le moment</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Empty state if stats failed -->
+    <div *ngIf="!isLoadingStats && !stats" class="empty-state">
+      <span style="font-size:2.5rem;">📊</span>
+      <p>Impossible de charger les statistiques. Veuillez réessayer.</p>
+      <button class="btn-refresh" (click)="refreshStats()" style="margin-top:1rem;">Réessayer</button>
+    </div>
+  </div>
+
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     MODAL DE DÉTAIL DU POST (décision de modération)
+══════════════════════════════════════════════════════════ -->
+<div class="post-detail-overlay" *ngIf="showPostModal" (click)="closePostModal()">
+  <div class="post-detail-modal" (click)="$event.stopPropagation()" *ngIf="selectedPost">
+
+    <!-- En-tête du modal -->
+    <div class="pdm-header">
+      <div class="pdm-header-left">
+        <div class="pdm-author-avatar">{{ (selectedPost.username || 'U').charAt(0).toUpperCase() }}</div>
+        <div>
+          <div class="pdm-author-name">{{ selectedPost.username || 'Auteur inconnu' }}</div>
+          <div class="pdm-meta">Soumis le {{ formatDate(selectedPost.createdAt) }}</div>
+        </div>
+      </div>
+      <div class="pdm-header-right">
+        <span class="status-badge" [ngClass]="getStatusClass(selectedPost.status)">{{ selectedPost.status }}</span>
+        <button class="pdm-close-btn" (click)="closePostModal()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Corps du post -->
+    <div class="pdm-body">
+
+      <!-- Titre -->
+      <h2 class="pdm-title">{{ selectedPost.title }}</h2>
+
+      <!-- Image (si présente) -->
+      <div class="pdm-image-wrapper" *ngIf="getPostImageUrl(selectedPost.imageUrl)">
+        <img [src]="getPostImageUrl(selectedPost.imageUrl)" [alt]="selectedPost.title" class="pdm-image">
+      </div>
+
+      <!-- Réactions cluster (si présentes) -->
+      <div class="reaction-summary-bar" *ngIf="selectedPost.reactionCounts && getReactionSummary(selectedPost).length > 0" style="margin-bottom: 1rem; border: none; background: transparent; padding: 0;">
+        <div class="emoji-cluster">
+          <span class="emoji-icon" *ngFor="let summary of getReactionSummary(selectedPost); let i = index" 
+                [style.zIndex]="10 - i" [title]="summary.count + ' ' + summary.emoji">{{ summary.emoji }}</span>
+          <span class="emoji-total-count" style="color: var(--text-primary);">{{ selectedPost.likesCount || 0 }} réactions</span>
+        </div>
+      </div>
+
+      <!-- Contenu complet -->
+      <div class="pdm-content">{{ selectedPost.content }}</div>
+
+      <!-- Statistiques du post -->
+      <div class="pdm-stats-row">
+        <div class="pdm-stat">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16" style="color:#ef4444;"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l8.84-8.84 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
+          <span>{{ selectedPost.likesCount || 0 }} réactions</span>
+        </div>
+        <div class="pdm-stat">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16" style="color:#6366f1;"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+          <span>{{ selectedPost.commentsCount || 0 }} commentaires</span>
+        </div>
+        <div class="pdm-stat">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16" style="color:#64748b;"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+          <span>{{ selectedPost.viewsCount || 0 }} vues</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Barre d'actions de modération -->
+    <div class="pdm-actions">
+      <div class="pdm-actions-left">
+        <button class="pdm-btn-danger" (click)="deletePost(selectedPost.id, true)" [disabled]="isUpdatingStatus">
+          🗑️ Supprimer définitivement
+        </button>
+      </div>
+      <div class="pdm-actions-right">
+        <button class="pdm-btn-secondary" (click)="closePostModal()">Fermer</button>
+        <button *ngIf="selectedPost.status !== 'DRAFT'"
+                class="pdm-btn-reject"
+                (click)="rejectPost()"
+                [disabled]="isUpdatingStatus">
+          ✗ Refuser
+        </button>
+        <button *ngIf="selectedPost.status === 'DRAFT'"
+                class="pdm-btn-pending"
+                (click)="setPending()"
+                [disabled]="isUpdatingStatus">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14" style="margin-right:4px;"><path d="M23 4v6h-6"></path><path d="M1 20v-6h6"></path><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
+          Retraiter
+        </button>
+        <button *ngIf="selectedPost.status !== 'PUBLISHED'"
+                class="pdm-btn-approve"
+                (click)="approvePost()"
+                [disabled]="isUpdatingStatus">
+          <span *ngIf="isUpdatingStatus">...</span>
+          <span *ngIf="!isUpdatingStatus">✓ Approuver et Publier</span>
+        </button>
+        <button *ngIf="selectedPost.status === 'PUBLISHED'"
+                class="pdm-btn-pending"
+                (click)="setPending()"
+                [disabled]="isUpdatingStatus">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14" style="margin-right:4px;"><path d="M23 4v6h-6"></path><path d="M1 20v-6h6"></path><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
+          Dépublier
+        </button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- MODAL D'EXAMEN DE SIGNALEMENT -->
+<div class="post-detail-overlay" *ngIf="showReportExamModal" (click)="closeReportExam()">
+  <div class="report-exam-modal" (click)="$event.stopPropagation()" *ngIf="selectedReport">
+
+    <!-- En-tete du modal -->
+    <div class="rem-header">
+      <div class="rem-header-left">
+        <span class="rem-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="32" height="32" style="color:#ef4444;">
+            <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"></path><line x1="4" y1="22" x2="4" y2="15"></line>
+          </svg>
+        </span>
+        <div>
+          <h2 class="rem-title">Examen du Signalement</h2>
+          <div class="rem-meta">
+            <span class="reason-tag">{{ selectedReport.reason }}</span>
+            <span class="status-badge" [ngClass]="selectedReport.status === 'PENDING' ? 'badge-pending' : 'badge-published'">
+              {{ selectedReport.status }}
+            </span>
+          </div>
+        </div>
+      </div>
+      <button class="pdm-close-btn" (click)="closeReportExam()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+      </button>
+    </div>
+
+    <!-- Corps en 2 colonnes -->
+    <div class="rem-body">
+
+      <!-- Colonne gauche : infos du signalement -->
+      <div class="rem-left-panel">
+        <h4 class="rem-section-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14" style="vertical-align:middle; margin-right:4px;"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+          Informations du signalement
+        </h4>
+
+        <div class="rem-info-row">
+          <span class="rem-label">Cible</span>
+          <span class="target-badge">{{ getReportTargetLabel(selectedReport) }}</span>
+        </div>
+        <div class="rem-info-row">
+          <span class="rem-label">Date</span>
+          <span>{{ selectedReport.createdAt | date:'dd/MM/yyyy HH:mm' }}</span>
+        </div>
+
+        <div *ngIf="selectedReport.description" class="rem-description">
+          <span class="rem-label">Description du rapporteur</span>
+          <p>{{ selectedReport.description }}</p>
+        </div>
+
+        <!-- Actions sur le signalement -->
+        <div class="rem-report-actions">
+          <h4 class="rem-section-title" style="margin-top:1.25rem;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14" style="vertical-align:middle; margin-right:4px;"><polyline points="20 6 9 17 4 12"></polyline></svg>
+            Action sur le signalement
+          </h4>
+          <button *ngIf="selectedReport.status === 'PENDING'"
+                  class="btn-mark-reviewed rem-full-btn"
+                  (click)="markReviewedFromModal()">
+            &#9989; Marquer comme traite
+          </button>
+          <div *ngIf="selectedReport.status === 'REVIEWED'" class="rem-reviewed-badge">
+            Signal traite
+          </div>
+        </div>
+      </div>
+
+      <!-- Colonne droite : contenu du post signale -->
+      <div class="rem-right-panel">
+        <h4 class="rem-section-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14" style="vertical-align:middle; margin-right:4px;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
+          Contenu signale
+        </h4>
+
+        <!-- Loading -->
+        <div *ngIf="isLoadingReportedPost" class="rem-loading">
+          <div class="rem-spinner"></div>
+          <span>Chargement du post...</span>
+        </div>
+
+        <!-- Post introuvable (peut-etre deja supprime) -->
+        <div *ngIf="!isLoadingReportedPost && !reportedPost && selectedReport.postId" class="rem-not-found">
+          <span>&#9888;&#65039;</span>
+          <p>Ce post a peut-etre ete supprime ou est introuvable.</p>
+        </div>
+
+        <!-- Commentaire (pas de preview pour l'instant) -->
+        <div *ngIf="!selectedReport.postId && selectedReport.commentId" class="rem-not-found">
+          <span>&#128172;</span>
+          <p>Signalement sur un commentaire. Consultez le post parent pour voir le contexte.</p>
+        </div>
+
+        <!-- Contenu du post -->
+        <div *ngIf="reportedPost && !isLoadingReportedPost" class="rem-post-preview">
+
+          <!-- Actions de moderation du post (Sticky to top for visibility) -->
+          <div class="rem-post-actions" style="position: sticky; top: -1.25rem; z-index: 100; margin-top: 0; margin-bottom: 1.25rem; background: #fefce8; padding: 1rem; border-radius: 8px; border: 1px solid #fef08a; box-shadow: 0 4px 12px rgba(0,0,0,0.05);">
+            <h4 class="rem-section-title" style="margin-top:0; color: #854d0e;">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14" style="vertical-align:middle; margin-right:4px;"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path></svg>
+              Actions prioritaires sur le post
+            </h4>
+            <div class="pdm-actions-right" style="flex-wrap:wrap;gap:0.5rem; justify-content: flex-start;">
+              <button class="pdm-btn-approve" (click)="approveReportedPost()"
+                      *ngIf="reportedPost.status !== 'PUBLISHED'">
+                Approuver
+              </button>
+              <button class="pdm-btn-reject" (click)="rejectReportedPost()"
+                      *ngIf="reportedPost.status !== 'DRAFT'">
+                Refuser
+              </button>
+              <button class="pdm-btn-danger" (click)="deleteReportedPost()">
+                Supprimer
+              </button>
+            </div>
+          </div>
+
+          <!-- Auteur + statut actuel du post -->
+          <div class="rem-post-header">
+            <div class="pdm-author-avatar" style="width:36px;height:36px;font-size:0.9rem;">
+              {{ (reportedPost.username || 'U').charAt(0).toUpperCase() }}
+            </div>
+            <div>
+              <div style="font-weight:700;font-size:0.9rem;">{{ reportedPost.username || 'Auteur inconnu' }}</div>
+              <div style="font-size:0.75rem;color:#94a3b8;">{{ formatDate(reportedPost.createdAt) }}</div>
+            </div>
+            <span class="status-badge" [ngClass]="getStatusClass(reportedPost.status)" style="margin-left:auto;">
+              {{ reportedPost.status === 'DRAFT' ? 'REFUSE' : reportedPost.status }}
+            </span>
+          </div>
+
+          <!-- Titre -->
+          <h3 style="margin:0.85rem 0 0.5rem;font-size:1.1rem;color:#1e293b;">{{ reportedPost.title }}</h3>
+
+          <!-- Réactions cluster (si présentes) -->
+          <div class="reaction-summary-bar" *ngIf="reportedPost.reactionCounts && getReactionSummary(reportedPost).length > 0" style="margin-bottom: 0.85rem; border: none; background: transparent; padding: 0;">
+            <div class="emoji-cluster">
+              <span class="emoji-icon" *ngFor="let summary of getReactionSummary(reportedPost); let i = index" 
+                    [style.zIndex]="10 - i" [title]="summary.count + ' ' + summary.emoji">{{ summary.emoji }}</span>
+              <span class="emoji-total-count" style="color: var(--text-primary);">{{ reportedPost.likesCount || 0 }} réactions</span>
+            </div>
+          </div>
+
+          <!-- Image -->
+          <div *ngIf="getPostImageUrl(reportedPost.imageUrl)" class="rem-image-container">
+            <img [src]="getPostImageUrl(reportedPost.imageUrl)" [alt]="reportedPost.title" class="rem-image">
+          </div>
+
+          <!-- Contenu texte -->
+          <div class="rem-post-content">{{ reportedPost.content }}</div>
+
+          <!-- Stats -->
+          <div class="pdm-stats-row" style="margin-top:0.75rem;">
+            <div class="pdm-stat">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14" style="color:#ef4444;"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l8.84-8.84 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
+              {{ reportedPost.likesCount || 0 }}
+            </div>
+            <div class="pdm-stat">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14" style="color:#6366f1;"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+              {{ reportedPost.commentsCount || 0 }}
+            </div>
+            <div class="pdm-stat">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14" style="color:#64748b;"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+              {{ reportedPost.viewsCount || 0 }}
+            </div>
+          </div>
+
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>

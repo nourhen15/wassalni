@@ -1,0 +1,113 @@
+<div class="payment-page">
+
+  <!-- Loading: Fetching booking data -->
+  <app-payment-loading-spinner
+    [visible]="state === PaymentState.LOADING_BOOKING"
+    message="Loading booking details..."
+  ></app-payment-loading-spinner>
+
+  <!-- Payment Form State -->
+  <div class="payment-container" *ngIf="state === PaymentState.PAYMENT_FORM">
+    <div class="breadcrumb">
+      <a routerLink="/">Home</a> / <a routerLink="/booking">Booking</a> / Payment
+    </div>
+
+    <div class="payment-header">
+      <h1>Complete Your Payment</h1>
+      <p>Please enter your payment details to confirm your booking</p>
+    </div>
+
+    <div class="payment-layout">
+      <!-- Left: Payment Form -->
+      <div class="payment-form-section">
+        <app-payment-form
+          [amount]="totalAmount"
+          (paymentSubmit)="handlePaymentSubmit($event)"
+        ></app-payment-form>
+
+        <!-- Back button -->
+        <div class="back-link">
+          <a routerLink="/booking">← Back to Booking</a>
+        </div>
+      </div>
+
+      <!-- Right: Summary -->
+      <div class="order-summary">
+        <app-payment-summary
+          [booking]="booking"
+          [taxRate]="0.19">
+        </app-payment-summary>
+      </div>
+    </div>
+  </div>
+
+  <!-- Processing State -->
+  <app-payment-loading-spinner
+    [visible]="state === PaymentState.PROCESSING"
+    message="Processing your payment... Please do not close this window."
+  ></app-payment-loading-spinner>
+
+  <!-- Success State -->
+  <div class="payment-container" *ngIf="state === PaymentState.SUCCESS">
+    <div class="success-page">
+      <div class="success-icon">✓</div>
+      <h1>Booking Confirmed!</h1>
+      <p class="success-message">
+        Your booking has been confirmed. A confirmation email has been sent.
+      </p>
+
+      <div class="details-card">
+        <div class="detail-row">
+          <span class="label">Booking ID:</span>
+          <span class="value">{{ booking.id }}</span>
+        </div>
+        <div class="detail-row">
+          <span class="label">Status:</span>
+          <span class="value">{{ booking.status }}</span>
+        </div>
+        <div class="detail-row">
+          <span class="label">Amount Paid:</span>
+          <span class="value">{{ booking.totalPrice | currency:'TND' }}</span>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button (click)="viewPaymentHistory()" class="btn-secondary">
+          View Payment History
+        </button>
+        <button (click)="viewMyBookings()" class="btn-primary">
+          View My Bookings
+        </button>
+        <button routerLink="/" class="btn-secondary">
+          Return to Home
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Failed State -->
+  <div class="payment-container" *ngIf="state === PaymentState.FAILED">
+    <div class="failed-page">
+      <div class="failed-icon">✗</div>
+      <h1>Payment Failed</h1>
+      <p class="error-message">{{ errorMessage }}</p>
+      <p class="suggestion">
+        Please check your card details and try again, or use a different payment method.
+      </p>
+
+      <div class="actions">
+        <button (click)="retryPayment()" class="btn-primary">
+          Try Again
+        </button>
+        <button routerLink="/" class="btn-secondary">
+          Cancel Booking
+        </button>
+      </div>
+
+      <div class="help-text">
+        <p>Need help? Contact our support team.</p>
+      </div>
+    </div>
+  </div>
+
+</div>

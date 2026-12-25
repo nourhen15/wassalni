@@ -1,0 +1,40 @@
+<div class="notification-bell-container">
+  <button class="bell-btn" (click)="toggleDropdown()" aria-label="Notifications">
+    <svg class="bell-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+      <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+    </svg>
+    <span class="badge" *ngIf="unreadCount > 0">{{ unreadCount > 99 ? '99+' : unreadCount }}</span>
+  </button>
+
+  <div class="dropdown" *ngIf="showDropdown">
+    <div class="dropdown-header">
+      <span>Notifications</span>
+      <button (click)="markAllAsRead()" *ngIf="unreadCount > 0">Mark all read</button>
+    </div>
+
+    <div class="dropdown-list">
+      <div *ngIf="recentNotifications.length === 0" class="empty-message">
+        No notifications yet.
+      </div>
+
+      <div *ngFor="let notification of recentNotifications"
+           class="dropdown-item"
+           [class.unread]="!notification.read"
+           (click)="openNotification(notification)">
+        <div class="item-header">
+          <span class="item-title">{{ notification.title }}</span>
+          <span class="item-time">{{ formatTimeAgo(notification.createdAt) }}</span>
+        </div>
+        <div class="item-message">{{ notification.message }}</div>
+        <div class="item-footer">
+          <span class="item-type">{{ notification.type }}</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="dropdown-footer">
+      <a routerLink="/notifications">View All Notifications</a>
+    </div>
+  </div>
+</div>

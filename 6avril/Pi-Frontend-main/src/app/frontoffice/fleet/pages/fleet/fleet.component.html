@@ -1,0 +1,424 @@
+<!-- ═══════════════════════════════════════════
+     SEARCH BAR
+     ═══════════════════════════════════════════ -->
+<div class="topbar">
+  <div class="search-pill">
+
+    <div class="pill-seg" [class.filled]="selectedFrom">
+      <label class="pill-label">From</label>
+      <select class="pill-select" [(ngModel)]="selectedFrom">
+        <option value="" disabled>City</option>
+        <option *ngFor="let c of cities" [value]="c">{{ c }}</option>
+      </select>
+    </div>
+
+    <div class="pill-divider"></div>
+
+    <div class="pill-seg" [class.filled]="selectedTo">
+      <label class="pill-label">To</label>
+      <select class="pill-select" [(ngModel)]="selectedTo">
+        <option value="" disabled>City</option>
+        <option *ngFor="let c of cities" [value]="c">{{ c }}</option>
+      </select>
+    </div>
+
+    <div class="pill-divider"></div>
+
+    <div class="pill-seg" [class.filled]="selectedDate">
+      <label class="pill-label">Date</label>
+      <input type="date" class="pill-input" [(ngModel)]="selectedDate" />
+    </div>
+
+    <button class="btn-search-pill"
+            [disabled]="!selectedFrom || !selectedTo"
+            (click)="search()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" width="18" height="18">
+        <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+      </svg>
+    </button>
+  </div>
+
+  <button class="btn-clear" *ngIf="hasSearched || mapSelectionStep > 0" (click)="clearSearch()">
+    {{ mapSelectionStep > 0 && !hasSearched ? 'Reset' : 'Clear' }}
+  </button>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     BODY: CARDS LEFT + MAP RIGHT
+     ═══════════════════════════════════════════ -->
+<div class="fleet-body">
+
+  <!-- LEFT: SCHEDULE CARDS -->
+  <div class="cards-panel">
+
+    <!-- Result count -->
+    <div class="results-header" *ngIf="hasSearched">
+      <span class="results-count">
+        {{ rankedSchedules.length }} trip{{ rankedSchedules.length !== 1 ? 's' : '' }} found
+      </span>
+      <span class="results-route" *ngIf="selectedFrom && selectedTo">
+        {{ selectedFrom }} → {{ selectedTo }}
+        <span *ngIf="selectedDate"> · {{ selectedDate }}</span>
+      </span>
+    </div>
+
+    <div class="results-header" *ngIf="!hasSearched">
+      <span class="results-count">All upcoming trips</span>
+      <span class="results-route">Select cities above to filter</span>
+    </div>
+
+    <!-- No results -->
+    <div class="empty-state" *ngIf="hasSearched && rankedSchedules.length === 0">
+      <svg viewBox="0 0 64 64" fill="none" width="48" height="48">
+        <circle cx="32" cy="32" r="28" stroke="currentColor" stroke-width="1.5" opacity=".2"/>
+        <path d="M20 20l24 24M44 20L20 44" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".3"/>
+      </svg>
+      <p>No trips found</p>
+      <span>Try a different date or city pair</span>
+      <button (click)="clearSearch()">Reset search</button>
+    </div>
+
+    <!-- CARDS -->
+    <div class="schedule-cards">
+      <div
+        class="sched-card"
+        *ngFor="let s of paginatedSchedules"
+        [id]="'card-' + s.id"
+        [class.active]="selectedScheduleId === s.id"
+        [class.sold-out]="s.availableSeats === 0"
+        (click)="highlightSchedule(s.id)"
+      >
+        <!-- Top accent bar -->
+        <div class="card-accent" [style.background]="getOccupancyColor(s)"></div>
+
+        <div class="card-content">
+
+          <!-- Tag + rank -->
+          <div class="card-top-row">
+            <span class="sched-tag"
+                  *ngIf="getTag(s)"
+                  [class.tag-best]="getTag(s) === 'Best overall'"
+                  [class.tag-fast]="getTag(s) === 'Fastest'"
+                  [class.tag-calm]="getTag(s) === 'Least crowded'"
+                  [class.tag-value]="getTag(s) === 'Best value'">
+              {{ getTag(s) }}
+            </span>
+            <span class="card-date">{{ formatDate(s.departureTime) }}</span>
+          </div>
+
+          <!-- Route -->
+          <div class="card-route">
+            <div class="route-city">
+              <span class="city-dot dep"></span>
+              <div>
+                <span class="city-name">{{ s.route?.departureCity || 'N/A' }}</span>
+                <span class="city-time">{{ formatTime(s.departureTime) }}</span>
+              </div>
+            </div>
+
+            <div class="route-mid">
+              <span class="dur-label">{{ getDuration(s.departureTime, s.arrivalTime) }}</span>
+              <div class="route-track">
+                <div class="track-line"></div>
+                <svg viewBox="0 0 24 24" fill="currentColor" width="14" height="14" class="bus-ico">
+                  <path d="M4 16c0 .88.39 1.67 1 2.22V20a1 1 0 0 0 2 0v-1h10v1a1 1 0 0 0 2 0v-1.78A2.98 2.98 0 0 0 20 16V6c0-3.5-3.58-4-8-4S4 2.5 4 6zm3.5 1a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm9 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zM6 6h12v4H6z"/>
+                </svg>
+                <div class="track-line"></div>
+              </div>
+            </div>
+
+            <div class="route-city right">
+              <span class="city-dot arr"></span>
+              <div>
+                <span class="city-name">{{ s.route?.arrivalCity || 'N/A' }}</span>
+                <span class="city-time">{{ formatTime(s.arrivalTime) }}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Score bar -->
+          <div class="score-row">
+            <span class="score-lbl">Match score</span>
+            <div class="score-bar">
+              <div class="score-fill"
+                   [style.width.%]="getScore(s)"
+                   [style.background]="getOccupancyColor(s)">
+              </div>
+            </div>
+            <span class="score-num">{{ getScore(s) }}/100</span>
+          </div>
+
+          <!-- Stats -->
+          <div class="card-stats">
+            <div class="stat">
+              <span class="stat-val">{{ s.availableSeats }}/{{ s.bus?.capacity || 0 }}</span>
+              <span class="stat-lbl">seats free</span>
+            </div>
+            <div class="stat">
+              <span class="stat-val">{{ getOccupancyRate(s) }}%</span>
+              <span class="stat-lbl">
+                <span class="occ-dot" [style.background]="getOccupancyColor(s)"></span>
+                occupancy
+              </span>
+            </div>
+            <div class="stat">
+              <span class="stat-val">{{ s.bus?.plateNumber || 'N/A' }}</span>
+              <span class="stat-lbl">bus plate</span>
+            </div>
+          </div>
+
+          <!-- Occupancy bar -->
+          <div class="occ-bar">
+            <div class="occ-fill"
+                 [style.width.%]="getOccupancyRate(s)"
+                 [style.background]="getOccupancyColor(s)">
+            </div>
+          </div>
+
+          <!-- Footer -->
+          <div class="card-footer">
+            <div class="price-block">
+              <span class="price-amount">{{ s.price }} TND</span>
+              <span class="price-per">/ seat</span>
+            </div>
+            <button
+              class="btn-book"
+              [disabled]="s.availableSeats === 0"
+              [class.btn-disabled]="s.availableSeats === 0"
+              (click)="$event.stopPropagation(); selectSchedule(s)">
+              {{ s.availableSeats === 0 ? 'Sold out' : 'Select seats' }}
+              <svg *ngIf="s.availableSeats > 0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="13" height="13">
+                <path d="M5 12h14M12 5l7 7-7 7"/>
+              </svg>
+            </button>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- PAGINATION -->
+    <div class="pagination" *ngIf="totalPages > 1">
+      <button class="pag-btn" [disabled]="currentPage === 1" (click)="currentPage = currentPage - 1">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="13" height="13">
+          <polyline points="15,18 9,12 15,6"/>
+        </svg>
+      </button>
+      <button
+        class="pag-btn pag-num"
+        *ngFor="let p of pages"
+        [class.active]="p === currentPage"
+        (click)="currentPage = p">
+        {{ p }}
+      </button>
+      <button class="pag-btn" [disabled]="currentPage === totalPages" (click)="currentPage = currentPage + 1">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="13" height="13">
+          <polyline points="9,18 15,12 9,6"/>
+        </svg>
+      </button>
+    </div>
+
+  </div><!-- /cards-panel -->
+
+  <!-- RIGHT: MAP -->
+  <div class="map-panel">
+    <div id="fleet-map"></div>
+
+    <!-- Map selection hint bar -->
+    <div class="map-hint-bar"
+         [class.hint-step1]="mapSelectionStep === 1"
+         [class.hint-done]="mapSelectionStep === 2">
+      <span class="hint-steps">
+        <span class="hint-pip" [class.pip-done]="mapSelectionStep >= 1">1</span>
+        <span class="hint-line"></span>
+        <span class="hint-pip" [class.pip-done]="mapSelectionStep >= 2">2</span>
+      </span>
+      <span class="hint-text">{{ mapHint }}</span>
+      <button class="hint-reset" *ngIf="mapSelectionStep > 0" (click)="resetMapSelection()">✕</button>
+    </div>
+
+    <!-- Map legend -->
+    <div class="map-legend">
+      <div class="leg-row"><span class="leg-dot" style="background:#7c3aed"></span> Origin</div>
+      <div class="leg-row"><span class="leg-dot" style="background:#22c55e"></span> Reachable</div>
+      <div class="leg-row"><span class="leg-dot" style="background:#6b7280;opacity:0.45"></span> No route</div>
+      <div class="leg-row"><span class="leg-dot" style="background:#f59e0b"></span> Filling up</div>
+      <div class="leg-row"><span class="leg-dot" style="background:#ef4444"></span> Almost full</div>
+    </div>
+  </div>
+
+</div><!-- /fleet-body -->
+
+
+<!-- ═══════════════════════════════════════════
+     SEAT MAP MODAL
+     ═══════════════════════════════════════════ -->
+<div class="modal-overlay" *ngIf="showSeatMap && selectedSchedule" (click)="closeSeatMap()">
+  <div class="modal-shell" (click)="$event.stopPropagation()">
+
+    <div class="modal-head">
+      <div class="modal-route">
+        <button class="btn-back-sm" (click)="closeSeatMap()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
+            <polyline points="15,18 9,12 15,6"/>
+          </svg>
+        </button>
+        <div>
+          <h2 class="modal-title">
+            {{ selectedSchedule.route?.departureCity }} → {{ selectedSchedule.route?.arrivalCity }}
+          </h2>
+          <p class="modal-sub">
+            {{ formatDate(selectedSchedule.departureTime) }}
+            &nbsp;·&nbsp;
+            {{ formatTime(selectedSchedule.departureTime) }} → {{ formatTime(selectedSchedule.arrivalTime) }}
+            &nbsp;·&nbsp;
+            {{ getDuration(selectedSchedule.departureTime, selectedSchedule.arrivalTime) }}
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-body">
+      <div class="seat-panel">
+
+        <div class="legend">
+          <div class="leg-item"><div class="leg-swatch avail"></div><span>Available</span></div>
+          <div class="leg-item"><div class="leg-swatch sel"></div><span>Selected</span></div>
+          <div class="leg-item"><div class="leg-swatch occ"></div><span>Booked</span></div>
+        </div>
+
+        <div class="bus-body">
+          <div class="bus-front">
+            <div class="driver-seat">
+              <svg viewBox="0 0 24 24" fill="currentColor" width="14" height="14">
+                <circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/>
+              </svg>
+            </div>
+            <div class="steering">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="18" height="18">
+                <circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3"/>
+                <path d="M12 9V3M4.93 4.93l4.24 4.24M19.07 4.93l-4.24 4.24"/>
+              </svg>
+            </div>
+          </div>
+
+          <div class="seat-rows">
+            <div class="row-label-col">
+              <div class="row-num" *ngFor="let row of getSeatRows(); let i = index">{{ i + 1 }}</div>
+            </div>
+            <div class="seat-columns">
+              <div class="seat-row" *ngFor="let row of getSeatRows()">
+                <div class="seat-pair left">
+                  <div
+                    *ngFor="let seat of getLeftSeats(row)"
+                    class="seat"
+                    [class.seat-avail]="seat.available && !seat.selected"
+                    [class.seat-sel]="seat.selected"
+                    [class.seat-occ]="!seat.available"
+                    (click)="toggleSeat(seat)"
+                    [title]="seat.label">
+                    <span class="seat-label">{{ seat.label }}</span>
+                    <svg *ngIf="seat.selected" class="check-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+                      <polyline points="20,6 9,17 4,12"/>
+                    </svg>
+                    <svg *ngIf="!seat.available" class="x-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                      <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+                    </svg>
+                  </div>
+                </div>
+                <div class="aisle"></div>
+                <div class="seat-pair right">
+                  <div
+                    *ngFor="let seat of getRightSeats(row)"
+                    class="seat"
+                    [class.seat-avail]="seat.available && !seat.selected"
+                    [class.seat-sel]="seat.selected"
+                    [class.seat-occ]="!seat.available"
+                    (click)="toggleSeat(seat)"
+                    [title]="seat.label">
+                    <span class="seat-label">{{ seat.label }}</span>
+                    <svg *ngIf="seat.selected" class="check-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+                      <polyline points="20,6 9,17 4,12"/>
+                    </svg>
+                    <svg *ngIf="!seat.available" class="x-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                      <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+                    </svg>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="bus-back">
+            <div class="back-seats">
+              <div class="back-seat" *ngFor="let n of [1,2,3,4,5]"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="summary-panel">
+        <h3 class="summary-title">Your selection</h3>
+
+        <div class="summary-empty" *ngIf="selectedSeats.length === 0">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="28" height="28" opacity=".3">
+            <path d="M21 10H7M21 6H3M21 14H3M21 18H7"/>
+          </svg>
+          <p>Click seats on the map to select them</p>
+        </div>
+
+        <div class="seat-chips" *ngIf="selectedSeats.length > 0">
+          <div class="seat-chip" *ngFor="let seat of selectedSeats" (click)="toggleSeat(seat)">
+            <span>{{ seat.label }}</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="10" height="10">
+              <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
+          </div>
+        </div>
+
+        <div class="cost-breakdown" *ngIf="selectedSeats.length > 0">
+          <div class="cost-row">
+            <span>Price per seat</span><span>{{ selectedSchedule!.price }} TND</span>
+          </div>
+          <div class="cost-row">
+            <span>Seats selected</span><span>× {{ selectedSeats.length }}</span>
+          </div>
+          <div class="cost-divider"></div>
+          <div class="cost-row total">
+            <span>Total</span><strong>{{ totalCost }} TND</strong>
+          </div>
+        </div>
+
+        <div class="avail-bar-wrap">
+          <div class="avail-bar-label">
+            <span>{{ selectedSchedule!.availableSeats }} / {{ selectedSchedule!.bus?.capacity || 0 }} seats free</span>
+          </div>
+          <div class="avail-bar">
+            <div class="avail-fill"
+                 [style.width.%]="(selectedSchedule!.availableSeats / (selectedSchedule!.bus?.capacity || 1)) * 100">
+            </div>
+          </div>
+        </div>
+
+        <div class="error-msg" *ngIf="bookingError">{{ bookingError }}</div>
+
+        <button
+          class="btn-confirm"
+          [disabled]="selectedSeats.length === 0 || isBooking"
+          (click)="createBooking()">
+          <span class="spinner" *ngIf="isBooking"></span>
+          <span *ngIf="!isBooking">
+            Confirm &amp; Pay
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14">
+              <path d="M5 12h14M12 5l7 7-7 7"/>
+            </svg>
+          </span>
+        </button>
+
+        <p class="confirm-note" *ngIf="selectedSeats.length > 0">
+          Seats held for 10 minutes after booking
+        </p>
+      </div>
+    </div>
+  </div>
+</div>

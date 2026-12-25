@@ -1,0 +1,139 @@
+<div class="user-details-page">
+  <!-- Header / Navigation -->
+  <div class="page-navbar">
+    <button class="back-btn" (click)="goBack()">
+      <i class="bi bi-arrow-left me-2"></i>Back to Users
+    </button>
+    <div class="nav-actions" *ngIf="user">
+      <button 
+        class="btn-status" 
+        [class.blocked]="!user.enabled"
+        (click)="toggleUserStatus()"
+        [disabled]="isLoading"
+      >
+        <i [class]="user.enabled ? 'bi bi-person-slash' : 'bi bi-person-check'"></i>
+        {{ user.enabled ? 'Block User' : 'Unblock User' }}
+      </button>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <div class="content-container">
+    <div *ngIf="isLoading && !user" class="loading-state" aria-live="polite" aria-busy="true">
+      <div class="spinner-border text-primary" aria-label="Loading">
+        <span class="visually-hidden">Loading...</span>
+      </div>
+    </div>
+
+    <div *ngIf="errorMessage" class="alert alert-danger">
+      {{ errorMessage }}
+    </div>
+
+    <div *ngIf="successMessage" class="alert alert-success">
+      {{ successMessage }}
+    </div>
+
+    <ng-container *ngIf="user">
+      <!-- User Profile Header Card -->
+      <div class="profile-header-card animate-fade-in">
+        <div class="profile-main">
+          <div class="avatar-wrapper">
+            <img [src]="getProfilePicUrl(user.profilePic)" alt="Profile" class="profile-avatar">
+            <span class="status-indicator" [class.active]="user.enabled"></span>
+          </div>
+          <div class="profile-title">
+            <h1>{{ user.username }}</h1>
+            <div class="badges">
+              <span class="badge badge-role">{{ user.role }}</span>
+              <span class="badge" [class.badge-active]="user.enabled" [class.badge-blocked]="!user.enabled">
+                {{ user.enabled ? 'Active' : 'Blocked' }}
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Content Tabs -->
+      <div class="tabs-container">
+        <div class="tabs-header">
+          <button [class.active]="activeTab === 'profile'" (click)="activeTab = 'profile'">
+            <i class="bi bi-person me-2"></i>Profile Details
+          </button>
+          <button [class.active]="activeTab === 'sessions'" (click)="activeTab = 'sessions'">
+            <i class="bi bi-shield-lock me-2"></i>Session History
+          </button>
+        </div>
+
+        <div class="tab-content animate-slide-up">
+          <!-- Profile Tab -->
+          <div *ngIf="activeTab === 'profile'" class="profile-details-grid">
+            <div class="detail-group">
+              <span class="detail-label"><i class="bi bi-envelope me-2"></i>Email Address</span>
+              <div class="value">{{ user.email }}</div>
+            </div>
+            <div class="detail-group">
+              <span class="detail-label"><i class="bi bi-telephone me-2"></i>Phone Number</span>
+              <div class="value">{{ user.phone || 'Not provided' }}</div>
+            </div>
+            <div class="detail-group">
+              <span class="detail-label"><i class="bi bi-calendar-event me-2"></i>Joined Date</span>
+              <div class="value">{{ user.createdAt | date:'mediumDate' }}</div>
+            </div>
+            <div class="detail-group">
+              <span class="detail-label"><i class="bi bi-person-badge me-2"></i>User ID</span>
+              <div class="value code">{{ user.id }}</div>
+            </div>
+          </div>
+
+          <!-- Sessions Tab -->
+          <div *ngIf="activeTab === 'sessions'" class="sessions-list">
+            <div class="table-responsive">
+              <table class="table custom-table">
+                <thead>
+                  <tr>
+                    <th>Device/Browser</th>
+                    <th>IP Address</th>
+                    <th>Location</th>
+                    <th>Connected At</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let session of sessions">
+                    <td>
+                      <div class="session-device">
+                        <i [class]="getDeviceIcon(session.device)" class="me-2"></i>
+                        <span>{{ session.browser }} on {{ session.device }}</span>
+                      </div>
+                    </td>
+                    <td><span class="ip-address">{{ session.ipAddress }}</span></td>
+                    <td>{{ session.location }}</td>
+                    <td>{{ session.loginAt | date:'medium' }}</td>
+                    <td>
+                      <span class="badge" [class.badge-active]="session.active" [class.badge-expired]="!session.active">
+                        {{ session.active ? 'Active' : 'Expired' }}
+                      </span>
+                    </td>
+                    <td>
+                      <button 
+                        *ngIf="session.active"
+                        class="btn btn-sm btn-outline-danger" 
+                        (click)="revokeSession(session)"
+                      >
+                        Revoke
+                      </button>
+                    </td>
+                  </tr>
+                  <tr *ngIf="sessions.length === 0">
+                    <td colspan="6" class="text-center py-4">No active or past sessions found.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </ng-container>
+  </div>
+</div>

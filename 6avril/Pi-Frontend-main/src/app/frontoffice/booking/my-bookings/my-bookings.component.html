@@ -1,0 +1,460 @@
+<!-- ═══════════════════════════════════════════════════════════
+     MY BOOKINGS — Manage reservations + per-ticket cancel
+     ═══════════════════════════════════════════════════════════ -->
+
+<div class="bookings-page">
+
+  <!-- Hero -->
+  <div class="hero">
+    <h1>My Bookings</h1>
+    <p>Manage and track your reservations</p>
+  </div>
+
+  <div class="container">
+
+    <!-- Status filter tabs -->
+    <div class="status-tabs">
+      <button class="stab" [class.active]="activeStatus === 'all'" (click)="setFilter('all')">
+        All <span class="tab-count">{{ getStatusCounts()['all'] || 0 }}</span>
+      </button>
+      <button class="stab" [class.active]="activeStatus === 'CONFIRMED'" (click)="setFilter('CONFIRMED')">
+        <span class="dot confirmed"></span>Confirmed
+        <span class="tab-count">{{ getStatusCounts()['CONFIRMED'] || 0 }}</span>
+      </button>
+      <button class="stab" [class.active]="activeStatus === 'PENDING'" (click)="setFilter('PENDING')">
+        <span class="dot pending"></span>Pending
+        <span class="tab-count">{{ getStatusCounts()['PENDING'] || 0 }}</span>
+      </button>
+      <button class="stab" [class.active]="activeStatus === 'CANCELLED'" (click)="setFilter('CANCELLED')">
+        <span class="dot cancelled"></span>Cancelled
+        <span class="tab-count">{{ getStatusCounts()['CANCELLED'] || 0 }}</span>
+      </button>
+    </div>
+
+    <!-- Booking list -->
+    <div class="booking-list" *ngIf="filteredBookings.length > 0; else noBookings">
+      <div *ngFor="let b of filteredBookings" class="booking-card" [class]="b.status?.toLowerCase()">
+
+        <div class="card-left">
+          <div class="status-pill" [class]="b.status?.toLowerCase()">{{ b.status }}</div>
+          <div class="card-route" *ngIf="routeMap[b.routeId]">
+  <span>{{ routeMap[b.routeId].departureCity }}</span>
+  <svg viewBox="0 0 24 6" fill="none" width="28" height="10">
+    <path d="M0 3h20M17 0l4 3-4 3" stroke="currentColor" stroke-width="1.5"
+          stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>
+  <span>{{ routeMap[b.routeId].arrivalCity }}</span>
+</div>
+          <div class="card-info">
+            <div class="info-block">
+              <span class="info-label">Total price</span>
+              <strong class="info-value">{{ b.totalPrice }} TND</strong>
+            </div>
+            <div class="divider-v"></div>
+            <div class="info-block">
+              <span class="info-label">Active seats</span>
+              <strong class="info-value">{{ getActiveCount(b) }}</strong>
+            </div>
+            <div class="divider-v" *ngIf="b.scheduleId"></div>
+            <div class="info-block" *ngIf="b.scheduleId">
+              <span class="info-label">Schedule ID</span>
+              <strong class="info-value mono">#{{ b.scheduleId }}</strong>
+            </div>
+          </div>
+          <span class="card-date">{{ b.createdAt | date:'MMM d, y' }}</span>
+        </div>
+
+        <div class="card-actions">
+          <button class="action-btn details" (click)="viewDetail(b.id)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="13" height="13">
+              <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+            </svg>
+            Details
+          </button>
+          <button class="action-btn pay" *ngIf="b.status === 'PENDING'" (click)="confirmBooking(b.id)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="13" height="13">
+              <rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/>
+            </svg>
+            Pay now
+          </button>
+          <button class="action-btn cancel" *ngIf="canCancelBooking(b.status)" (click)="promptCancelBooking(b.id)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="13" height="13">
+              <circle cx="12" cy="12" r="10"/>
+              <line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/>
+            </svg>
+            Cancel
+          </button>
+          <button class="action-btn delete"
+                  *ngIf="b.status === 'CANCELLED' || b.status === 'PAYMENT_FAILED'"
+                  (click)="deleteBooking(b.id)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="13" height="13">
+              <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/>
+            </svg>
+            Delete
+          </button>
+        </div>
+
+      </div>
+    </div>
+
+    <ng-template #noBookings>
+      <div class="empty-state">
+        <div class="empty-illus">
+          <svg viewBox="0 0 80 80" fill="none" width="72" height="72">
+            <circle cx="40" cy="40" r="35" stroke="#ddd6fe" stroke-width="2" stroke-dasharray="5 3"/>
+            <rect x="22" y="28" width="36" height="28" rx="6" fill="#ede9fe"/>
+            <path d="M30 38h20M30 44h14" stroke="#7c3aed" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <h3>No bookings yet</h3>
+        <p>Your reservations will appear here once you book a trip.</p>
+        <a routerLink="/book-ticket" class="btn-book-trip">Book a trip →</a>
+      </div>
+    </ng-template>
+
+  </div>
+</div>
+
+
+<!-- ═══════════════════════════════════════════════════════════
+     BOOKING DETAIL DRAWER
+     ═══════════════════════════════════════════════════════════ -->
+<div class="drawer-overlay" *ngIf="showDetail && selectedBooking" (click)="closeDetail()">
+  <div class="drawer" (click)="$event.stopPropagation()">
+
+    <div class="drawer-head">
+      <div>
+        <h3 class="drawer-title">Booking Details</h3>
+        <p class="drawer-sub">{{ selectedBooking.createdAt | date:'MMM d, y – h:mm a' }}</p>
+      </div>
+      <button class="drawer-close" (click)="closeDetail()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
+          <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+      </button>
+    </div>
+
+    <div class="drawer-body">
+
+      <!-- Status + Price summary -->
+      <div class="drawer-summary">
+        <div class="ds-status">
+          <span class="status-pill" [class]="selectedBooking.status?.toLowerCase()">
+            {{ selectedBooking.status }}
+          </span>
+        </div>
+        <div class="ds-prices">
+          <div class="ds-price-block">
+            <span>Total paid</span>
+            <strong>{{ selectedBooking.totalPrice }} TND</strong>
+          </div>
+          <div class="ds-price-block">
+            <span>Active seats</span>
+            <strong>{{ activeTickets.length }}</strong>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══ ROUTE + SCHEDULE INFO ══════════════════════════ -->
+      <div class="route-info-section">
+
+        <div class="route-loading" *ngIf="loadingDetail">
+          <span class="spinner-sm"></span> Loading trip details…
+        </div>
+
+        <div class="route-banner" *ngIf="!loadingDetail && routeInfo">
+          <div class="route-city">
+            <span class="city-label">From</span>
+            <strong class="city-name">{{ routeInfo.departureCity }}</strong>
+          </div>
+          <div class="route-arrow">
+            <svg viewBox="0 0 24 6" fill="none" width="48" height="12">
+              <path d="M0 3h20M17 0l4 3-4 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="route-city">
+            <span class="city-label">To</span>
+            <strong class="city-name">{{ routeInfo.arrivalCity }}</strong>
+          </div>
+        </div>
+
+        <div class="schedule-times" *ngIf="!loadingDetail && scheduleInfo">
+          <div class="time-block">
+            <span class="time-label">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="12" height="12">
+                <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+              </svg>
+              Departure
+            </span>
+            <strong class="time-value">{{ scheduleInfo.departureTime | date:'EEE, MMM d · HH:mm' }}</strong>
+          </div>
+          <div class="time-divider"></div>
+          <div class="time-block">
+            <span class="time-label">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="12" height="12">
+                <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+              </svg>
+              Arrival
+            </span>
+            <strong class="time-value">{{ scheduleInfo.arrivalTime | date:'EEE, MMM d · HH:mm' }}</strong>
+          </div>
+        </div>
+
+        <div class="route-unavailable" *ngIf="!loadingDetail && !routeInfo && !scheduleInfo">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14">
+            <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+          </svg>
+          Trip details unavailable
+        </div>
+
+      </div>
+      <!-- ══ END ROUTE INFO ══════════════════════════════════ -->
+
+
+      <!-- ══ AI INSIGHTS ════════════════════════════════════ -->
+      <div class="ai-insights-section"
+           *ngIf="selectedBooking.status === 'CONFIRMED' || selectedBooking.status === 'PENDING'">
+
+        <!-- Loading skeleton -->
+        <div class="ai-loading" *ngIf="analysisLoading">
+          <span class="spinner-sm"></span> Analyzing booking…
+        </div>
+
+        <div class="ai-panel" *ngIf="!analysisLoading && analysis">
+
+          <div class="ai-panel-header">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14">
+              <path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20z"/>
+              <path d="M12 8v4l3 3"/>
+            </svg>
+            <span>AI Booking Insights</span>
+            <!-- ML model badge -->
+            <span class="ml-badge">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="10" height="10">
+                <circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>
+              </svg>
+              · {{ getMlScorePercent() }}
+              <span *ngIf="getMlConfidence()" class="ml-confidence">{{ getMlConfidence() }}</span>
+            </span>
+          </div>
+
+          <div class="ai-cards">
+
+            <!-- No-Show Risk Card -->
+            <div class="ai-card">
+              <div class="ai-card-label">No-show risk</div>
+              <div class="risk-badge"
+                   [style.background]="getRiskColor(analysis.noShowRisk) + '18'"
+                   [style.color]="getRiskColor(analysis.noShowRisk)"
+                   [style.border-color]="getRiskColor(analysis.noShowRisk) + '40'">
+                <span class="risk-dot" [style.background]="getRiskColor(analysis.noShowRisk)"></span>
+                {{ getRiskLabel(analysis.noShowRisk) }}
+              </div>
+              <div class="ai-score-bar">
+                <div class="ai-score-fill"
+                     [style.width.%]="analysis.noShowScore * 100"
+                     [style.background]="getRiskColor(analysis.noShowRisk)">
+                </div>
+              </div>
+              <ul class="ai-reasons">
+                <li *ngFor="let r of analysis.noShowReasons">{{ r }}</li>
+              </ul>
+            </div>
+
+            <!-- Smart Deadline Card -->
+            <div class="ai-card">
+              <div class="ai-card-label">Smart cancel deadline</div>
+              <div class="deadline-value">
+                <strong>{{ analysis.recommendedDeadlineHours }}h</strong>
+                <span>before departure</span>
+              </div>
+              <div class="deadline-expires">
+                Expires {{ analysis.deadlineExpiresAt | date:'MMM d · HH:mm' }}
+              </div>
+              <ul class="ai-reasons">
+                <li *ngFor="let r of analysis.deadlineReasons">{{ r }}</li>
+              </ul>
+            </div>
+
+          </div><!-- /ai-cards -->
+
+          <!-- Claude narrative -->
+          <div class="ai-narrative" *ngIf="aiNarrative || aiNarrativeLoading">
+            <div class="ai-typing" *ngIf="aiNarrativeLoading">
+              <span></span><span></span><span></span>
+            </div>
+            <p *ngIf="aiNarrative && !aiNarrativeLoading">
+              <svg viewBox="0 0 24 24" fill="none" stroke="#a78bfa" stroke-width="2"
+                   width="12" height="12" style="flex-shrink:0;margin-top:2px">
+                <path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20z"/>
+                <path d="M9 12l2 2 4-4"/>
+              </svg>
+              {{ aiNarrative }}
+            </p>
+          </div>
+
+        </div><!-- /ai-panel -->
+      </div>
+      <!-- ══ END AI INSIGHTS ════════════════════════════════ -->
+
+
+      <!-- Tickets Section -->
+      <div class="tickets-section" *ngIf="selectedBooking.tickets?.length > 0">
+        <div class="tickets-header">
+          <h4>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14">
+              <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/>
+              <line x1="7" y1="7" x2="7.01" y2="7"/>
+            </svg>
+            Tickets
+          </h4>
+          <span class="select-hint" *ngIf="canCancelTickets(selectedBooking)">
+            Select to cancel individual seats
+          </span>
+        </div>
+        <div class="deadline-warning"
+       *ngIf="scheduleInfo && !canCancelTickets(selectedBooking) && selectedBooking.status === 'CONFIRMED'">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14">
+      <circle cx="12" cy="12" r="10"/>
+      <line x1="12" y1="8" x2="12" y2="12"/>
+      <line x1="12" y1="16" x2="12.01" y2="16"/>
+    </svg>
+    <ng-container *ngIf="analysis; else staticWarning">
+      Cancellation deadline has passed
+      ({{ analysis.recommendedDeadlineHours }}h before departure — smart deadline).
+    </ng-container>
+    <ng-template #staticWarning>
+      Cancellation deadline has passed (24h before departure).
+    </ng-template>
+  </div>
+        <div class="ticket-list">
+          <!-- Active tickets (selectable) -->
+          <div
+            *ngFor="let t of activeTickets"
+            class="ticket-item"
+            [class.selectable]="canCancelTickets(selectedBooking)"
+            [class.ticked]="isTicketSelected(t.id)"
+            (click)="canCancelTickets(selectedBooking) && toggleTicketSelect(t.id)"
+          >
+            <div class="ticket-seat">{{ t.seatNumber }}</div>
+            <div class="ticket-info">
+              <span class="ticket-id">{{ t.id | slice:0:12 }}…</span>
+              <span class="ticket-issued">Issued {{ t.issuedAt | date:'MMM d, y' }}</span>
+            </div>
+            <div class="ticket-right">
+              <span class="tkt-status issued">{{ t.status }}</span>
+              <div class="tick-box" *ngIf="canCancelTickets(selectedBooking)">
+                <svg *ngIf="isTicketSelected(t.id)" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3" width="10" height="10">
+                  <polyline points="20,6 9,17 4,12"/>
+                </svg>
+              </div>
+            </div>
+          </div>
+
+          <!-- Cancelled tickets -->
+          <div *ngFor="let t of cancelledTickets" class="ticket-item cancelled-ticket">
+            <div class="ticket-seat cancelled">{{ t.seatNumber }}</div>
+            <div class="ticket-info">
+              <span class="ticket-id">{{ t.id | slice:0:12 }}…</span>
+              <span class="ticket-issued">
+                Cancelled {{ t.cancelledAt ? (t.cancelledAt | date:'MMM d, y') : '' }}
+              </span>
+            </div>
+            <div class="ticket-right">
+              <span class="tkt-status cancelled">CANCELLED</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Cancel selected tickets CTA -->
+        <div class="ticket-actions" *ngIf="selectedTicketIds.size > 0">
+          <span class="selected-count">
+            {{ selectedTicketIds.size }} ticket{{ selectedTicketIds.size > 1 ? 's' : '' }} selected
+          </span>
+          <button class="btn-cancel-tickets" (click)="promptCancelTickets()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="13" height="13">
+              <circle cx="12" cy="12" r="10"/>
+              <line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/>
+            </svg>
+            Cancel selected seats
+          </button>
+        </div>
+      </div>
+
+    </div><!-- /drawer-body -->
+
+    <!-- Drawer Footer -->
+    <div class="drawer-footer">
+
+      <div class="email-success" *ngIf="emailSuccess">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14">
+          <polyline points="20,6 9,17 4,12"/>
+        </svg>
+        {{ emailSuccess }}
+      </div>
+      <div class="email-error" *ngIf="emailError">{{ emailError }}</div>
+
+      <button class="df-btn email"
+              *ngIf="selectedBooking.status === 'CONFIRMED' && activeTickets.length > 0"
+              (click)="sendTicketsByEmail()"
+              [disabled]="isSendingEmail">
+        <span class="spinner-sm" *ngIf="isSendingEmail"></span>
+        <svg *ngIf="!isSendingEmail" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="2" width="14" height="14">
+          <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
+          <polyline points="22,6 12,13 2,6"/>
+        </svg>
+        {{ isSendingEmail ? 'Sending…' : 'Send tickets by email' }}
+      </button>
+
+      <button class="df-btn pay" *ngIf="selectedBooking.status === 'PENDING'"
+              (click)="confirmBooking(selectedBooking.id)">Pay now</button>
+      <button class="df-btn cancel" *ngIf="canCancelBooking(selectedBooking.status)"
+              (click)="promptCancelBooking(selectedBooking.id)">Cancel booking</button>
+      <button class="df-btn delete"
+              *ngIf="selectedBooking.status === 'CANCELLED' || selectedBooking.status === 'PAYMENT_FAILED'"
+              (click)="deleteBooking(selectedBooking.id)">Delete</button>
+      <button class="df-btn ghost" (click)="closeDetail()">Close</button>
+    </div>
+
+  </div>
+</div>
+
+
+<!-- ═══════════════════════════════════════════════════════════
+     CANCEL CONFIRM MODAL
+     ═══════════════════════════════════════════════════════════ -->
+<div class="modal-overlay" *ngIf="showCancelModal && cancelTarget" (click)="closeCancelModal()">
+  <div class="confirm-modal" (click)="$event.stopPropagation()">
+
+    <div class="cm-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="28" height="28">
+        <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+        <line x1="12" y1="9" x2="12" y2="13"/>
+        <line x1="12" y1="17" x2="12.01" y2="17"/>
+      </svg>
+    </div>
+
+    <h3>Confirm cancellation</h3>
+    <p>{{ cancelTarget.label }}</p>
+    <p class="cm-note" *ngIf="cancelTarget.type === 'booking'">
+      If this booking is confirmed, a refund will be processed automatically.
+    </p>
+    <p class="cm-note" *ngIf="cancelTarget.type === 'tickets'">
+      A partial refund will be issued for the cancelled seats.
+    </p>
+
+    <div class="error-msg" *ngIf="cancelError">{{ cancelError }}</div>
+
+    <div class="cm-actions">
+      <button class="cm-btn ghost" (click)="closeCancelModal()" [disabled]="isCancelling">
+        Keep booking
+      </button>
+      <button class="cm-btn danger" (click)="executeCancel()" [disabled]="isCancelling">
+        <span class="spinner" *ngIf="isCancelling"></span>
+        <span *ngIf="!isCancelling">Yes, cancel</span>
+      </button>
+    </div>
+
+  </div>
+</div>

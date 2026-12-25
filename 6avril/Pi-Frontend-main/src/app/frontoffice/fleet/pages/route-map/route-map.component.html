@@ -1,0 +1,275 @@
+<div class="map-page">
+
+  <!-- ── Tabs ──────────────────────────────────────────────────────────────── -->
+  <div class="view-tabs">
+    <button class="view-tab" routerLink="/fleet">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="15" height="15">
+        <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/>
+        <rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/>
+      </svg>
+      All trips
+    </button>
+    <button class="view-tab active" routerLink="/fleet/map">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="15" height="15">
+        <polygon points="3,6 9,3 15,6 21,3 21,18 15,21 9,18 3,21"/>
+        <line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/>
+      </svg>
+      Smart map
+    </button>
+  </div>
+
+  <!-- ── Body: panel (left 42%) + map (right 58%) ─────────────────────────── -->
+  <div class="map-body">
+
+    <!-- ═══ LEFT PANEL ═══════════════════════════════════════════════════════ -->
+    <div class="results-panel">
+
+      <!-- Journey bar — shown once selection has started -->
+      <div class="journey-bar" *ngIf="selectionStep > 0 || searched">
+        <div class="journey-stop" [class.stop-active]="originCity">
+          <span class="stop-pip origin-pip"></span>
+          <div class="stop-info">
+            <span class="stop-label">From</span>
+            <span class="stop-name">{{ originCity || '—' }}</span>
+          </div>
+        </div>
+        <div class="journey-connector">
+          <div class="connector-line"></div>
+          <svg viewBox="0 0 16 10" fill="none" stroke="currentColor" stroke-width="1.5"
+               stroke-linecap="round" stroke-linejoin="round" width="16" height="10">
+            <path d="M0 5h13M9 1l4 4-4 4"/>
+          </svg>
+          <div class="connector-line"></div>
+        </div>
+        <div class="journey-stop" [class.stop-active]="destinationCity">
+          <span class="stop-pip dest-pip"></span>
+          <div class="stop-info">
+            <span class="stop-label">To</span>
+            <span class="stop-name">{{ destinationCity || '—' }}</span>
+          </div>
+        </div>
+        <button class="btn-clear" (click)="resetMapSelection()" title="Reset">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="12" height="12">
+            <path d="M18 6L6 18M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Error -->
+      <div class="panel-error" *ngIf="errorMsg">{{ errorMsg }}</div>
+
+      <!-- ── STEP 0: Welcome ──────────────────────────────────────────────── -->
+      <div class="panel-welcome" *ngIf="selectionStep === 0 && !searched">
+        <div class="welcome-graphic">
+          <svg viewBox="0 0 96 96" fill="none" width="80" height="80">
+            <circle cx="48" cy="48" r="44" stroke="currentColor" stroke-width="1"
+                    stroke-dasharray="5 4" opacity=".12"/>
+            <circle cx="48" cy="48" r="7" fill="currentColor" opacity=".5"/>
+            <circle cx="24" cy="32" r="5" fill="currentColor" opacity=".3"/>
+            <circle cx="72" cy="28" r="5" fill="currentColor" opacity=".3"/>
+            <circle cx="70" cy="64" r="5" fill="currentColor" opacity=".3"/>
+            <circle cx="26" cy="66" r="4" fill="currentColor" opacity=".25"/>
+            <circle cx="48" cy="18" r="4" fill="currentColor" opacity=".2"/>
+            <line x1="48" y1="48" x2="24" y2="32" stroke="currentColor" stroke-width="1.5"
+                  opacity=".15" stroke-dasharray="3 3"/>
+            <line x1="48" y1="48" x2="72" y2="28" stroke="currentColor" stroke-width="1.5"
+                  opacity=".15" stroke-dasharray="3 3"/>
+            <line x1="48" y1="48" x2="70" y2="64" stroke="currentColor" stroke-width="1.5"
+                  opacity=".15" stroke-dasharray="3 3"/>
+            <line x1="48" y1="48" x2="26" y2="66" stroke="currentColor" stroke-width="1.5"
+                  opacity=".15" stroke-dasharray="3 3"/>
+          </svg>
+        </div>
+        <h3 class="welcome-title">Plan your journey</h3>
+        <p class="welcome-sub">Select cities directly on the map — no forms needed.</p>
+        <ol class="welcome-steps">
+          <li class="w-step">
+            <span class="w-step-n">1</span>
+            <div class="w-step-body">
+              <span class="w-step-title">Click origin city</span>
+              <span class="w-step-desc">Choose your departure point on the map</span>
+            </div>
+          </li>
+          <li class="w-step">
+            <span class="w-step-n">2</span>
+            <div class="w-step-body">
+              <span class="w-step-title">Click destination</span>
+              <span class="w-step-desc">Only reachable cities stay visible</span>
+            </div>
+          </li>
+          <li class="w-step">
+            <span class="w-step-n">3</span>
+            <div class="w-step-body">
+              <span class="w-step-title">Pick your trip</span>
+              <span class="w-step-desc">Browse times, prices and availability</span>
+            </div>
+          </li>
+        </ol>
+      </div>
+
+      <!-- ── STEP 1: Destinations loading ────────────────────────────────── -->
+      <div class="panel-empty" *ngIf="selectionStep === 1 && destinationsLoading">
+        <span class="spinner-large"></span>
+        <p>Finding destinations…</p>
+      </div>
+
+      <!-- ── STEP 1: Destinations loaded ─────────────────────────────────── -->
+      <div class="destinations-pane" *ngIf="selectionStep === 1 && !destinationsLoading && !loading">
+        <div class="pane-header">
+          <div>
+            <span class="pane-title">Where to?</span>
+            <span class="pane-sub" *ngIf="availableDestinations.length > 0">
+              {{ availableDestinations.length }}
+              destination{{ availableDestinations.length !== 1 ? 's' : '' }} from {{ originCity }}
+            </span>
+            <span class="pane-sub pane-no-routes" *ngIf="availableDestinations.length === 0">
+              No routes from {{ originCity }}
+            </span>
+          </div>
+          <span class="map-tip" *ngIf="availableDestinations.length > 0">or click the map</span>
+        </div>
+
+        <div class="dest-list" *ngIf="availableDestinations.length > 0">
+          <button class="dest-item" *ngFor="let d of availableDestinations"
+                  (click)="onCityMarkerClick(d)">
+            <span class="dest-dot"></span>
+            <span class="dest-name">{{ d }}</span>
+            <svg class="dest-chevron" viewBox="0 0 24 24" fill="none"
+                 stroke="currentColor" stroke-width="2" width="14" height="14">
+              <path d="M9 18l6-6-6-6"/>
+            </svg>
+          </button>
+        </div>
+
+        <div class="pane-empty-hint" *ngIf="availableDestinations.length === 0">
+          <p>Try selecting a different departure city</p>
+          <button class="btn-reset-lg" (click)="resetMapSelection()">Reset</button>
+        </div>
+      </div>
+
+      <!-- ── Loading routes ───────────────────────────────────────────────── -->
+      <div class="panel-empty" *ngIf="loading">
+        <span class="spinner-large"></span>
+        <p>Finding best routes…</p>
+      </div>
+
+      <!-- ── No results ───────────────────────────────────────────────────── -->
+      <div class="panel-empty" *ngIf="searched && recommendations.length === 0 && !loading">
+        <svg viewBox="0 0 64 64" fill="none" width="44" height="44">
+          <circle cx="32" cy="32" r="28" stroke="currentColor" stroke-width="1.5" opacity=".2"/>
+          <path d="M20 20l24 24M44 20L20 44" stroke="currentColor"
+                stroke-width="2" stroke-linecap="round" opacity=".3"/>
+        </svg>
+        <p>No trips found</p>
+        <span>Try a different city pair</span>
+        <button class="btn-reset-lg" (click)="resetMapSelection()">Start over</button>
+      </div>
+
+      <!-- ── Results list ─────────────────────────────────────────────────── -->
+      <ng-container *ngIf="recommendations.length > 0">
+        <div class="panel-header">
+          <span class="panel-title">
+            {{ recommendations.length }} trip{{ recommendations.length !== 1 ? 's' : '' }} available
+          </span>
+          <span class="panel-sub">Best match first</span>
+        </div>
+
+        <div
+          class="result-card"
+          *ngFor="let r of recommendations; let i = index"
+          [class.active]="selectedResult?.scheduleId === r.scheduleId"
+          (click)="selectResult(r)"
+        >
+          <div class="card-top">
+            <span class="result-tag" *ngIf="r.tag"
+                  [class]="'tag-' + (i === 0 ? 'best' : i === 1 ? 'fast' : 'calm')">
+              {{ r.tag }}
+            </span>
+            <span class="result-rank">#{{ i + 1 }}</span>
+          </div>
+
+          <div class="result-route">
+            <div class="result-city">
+              <span class="city-dot dep"></span>
+              <div>
+                <span class="city-name">{{ r.departureCity }}</span>
+                <span class="city-time">{{ formatTime(r.departureTime) }}</span>
+              </div>
+            </div>
+            <div class="result-arrow">
+              <div class="arrow-line"></div>
+              <span class="duration-pill">{{ r.durationMinutes }}m</span>
+              <div class="arrow-line"></div>
+            </div>
+            <div class="result-city right">
+              <span class="city-dot arr"></span>
+              <div>
+                <span class="city-name">{{ r.arrivalCity }}</span>
+                <span class="city-time">{{ formatTime(r.arrivalTime) }}</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="occ-row">
+            <span class="occ-label">{{ getOccupancyLabel(getOccupancyRate(r)) }}</span>
+            <div class="occ-bar">
+              <div class="occ-fill"
+                   [style.width.%]="getOccupancyRate(r) * 100"
+                   [style.background]="getOccupancyColor(getOccupancyRate(r))">
+              </div>
+            </div>
+          </div>
+
+          <div class="result-footer">
+            <span class="result-seats"
+                  [style.color]="r.availableSeats === 0 ? '#ef4444' : 'inherit'">
+              {{ r.availableSeats === 0
+                  ? 'Fully booked'
+                  : r.availableSeats + ' / ' + r.totalCapacity + ' seats free' }}
+            </span>
+            <span class="result-price">{{ r.price }} TND</span>
+          </div>
+        </div>
+
+        <div class="book-wrap" *ngIf="selectedResult">
+          <button class="btn-book" (click)="bookSelected()">
+            Book selected trip
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                 width="14" height="14">
+              <path d="M5 12h14M12 5l7 7-7 7"/>
+            </svg>
+          </button>
+          <p class="book-note">Pick your seat on the next screen</p>
+        </div>
+      </ng-container>
+
+    </div><!-- /results-panel -->
+
+    <!-- ═══ MAP ══════════════════════════════════════════════════════════════ -->
+    <div class="map-container">
+      <div id="recommendation-map"></div>
+
+      <!-- Hint overlay -->
+      <div class="map-hint-bar"
+           [class.hint-step1]="selectionStep === 1"
+           [class.hint-done]="selectionStep === 2 && searched">
+        <span class="hint-steps">
+          <span class="hint-pip" [class.pip-done]="selectionStep >= 1">1</span>
+          <span class="hint-line"></span>
+          <span class="hint-pip" [class.pip-done]="selectionStep >= 2">2</span>
+        </span>
+        <span class="hint-text">{{ mapHint }}</span>
+        <button class="hint-reset" *ngIf="selectionStep > 0" (click)="resetMapSelection()">✕</button>
+      </div>
+
+      <!-- Legend -->
+      <div class="map-legend">
+        <div class="leg-item"><span class="leg-dot" style="background:#7c3aed"></span> Origin</div>
+        <div class="leg-item"><span class="leg-dot" style="background:#22c55e"></span> Reachable</div>
+        <div class="leg-item"><span class="leg-dot" style="background:#f59e0b"></span> Filling up</div>
+        <div class="leg-item"><span class="leg-dot" style="background:#ef4444"></span> Almost full</div>
+      </div>
+    </div><!-- /map-container -->
+
+  </div><!-- /map-body -->
+</div>

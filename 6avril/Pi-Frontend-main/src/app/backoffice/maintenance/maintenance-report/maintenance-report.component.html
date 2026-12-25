@@ -1,0 +1,301 @@
+<div class="report-page">
+
+  <!-- ── Header ── -->
+  <div class="report-header no-print-hide">
+    <div class="header-left">
+      <div class="header-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path d="M9 17H7A5 5 0 0 1 7 7h2"/>
+          <path d="M15 7h2a5 5 0 1 1 0 10h-2"/>
+          <line x1="8" y1="12" x2="16" y2="12"/>
+        </svg>
+      </div>
+      <div>
+        <h1 class="report-title">Rapport Maintenance & Diagnostic</h1>
+        <p class="report-subtitle">Analyse complète — {{ today }}</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="btn-refresh" (click)="loadData()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M23 4v6h-6"/><path d="M1 20v-6h6"/>
+          <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
+        </svg>
+        Actualiser
+      </button>
+      <button class="btn-export" (click)="exportPDF()" [disabled]="isExporting || isLoading">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+          <polyline points="14,2 14,8 20,8"/>
+          <line x1="12" y1="18" x2="12" y2="12"/>
+          <polyline points="9,15 12,18 15,15"/>
+        </svg>
+        {{ isExporting ? 'Export...' : 'Exporter PDF' }}
+      </button>
+    </div>
+  </div>
+
+  <!-- ── Loading ── -->
+  <div *ngIf="isLoading" class="loading-state">
+    <div class="spinner"></div>
+    <p>Chargement des données...</p>
+  </div>
+
+  <!-- ── Error ── -->
+  <div *ngIf="errorMessage && !isLoading" class="error-alert">
+    {{ errorMessage }}
+    <button (click)="errorMessage = ''">×</button>
+  </div>
+
+  <ng-container *ngIf="!isLoading">
+
+    <!-- ══════════ KPI CARDS ══════════ -->
+    <section class="kpi-grid">
+      <div class="kpi-card total">
+        <div class="kpi-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <rect x="2" y="3" width="20" height="14" rx="2"/>
+            <path d="M8 21h8M12 17v4"/>
+          </svg>
+        </div>
+        <div class="kpi-content">
+          <span class="kpi-value">{{ totalMaintenances }}</span>
+          <span class="kpi-label">Total Maintenances</span>
+        </div>
+      </div>
+
+      <div class="kpi-card warning">
+        <div class="kpi-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <circle cx="12" cy="12" r="10"/>
+            <polyline points="12,6 12,12 16,14"/>
+          </svg>
+        </div>
+        <div class="kpi-content">
+          <span class="kpi-value">{{ enAttente }}</span>
+          <span class="kpi-label">En Attente</span>
+        </div>
+      </div>
+
+      <div class="kpi-card info">
+        <div class="kpi-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <polygon points="5,3 19,12 5,21"/>
+          </svg>
+        </div>
+        <div class="kpi-content">
+          <span class="kpi-value">{{ enCours }}</span>
+          <span class="kpi-label">En Cours</span>
+        </div>
+      </div>
+
+      <div class="kpi-card success">
+        <div class="kpi-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <polyline points="20,6 9,17 4,12"/>
+          </svg>
+        </div>
+        <div class="kpi-content">
+          <span class="kpi-value">{{ termine }}</span>
+          <span class="kpi-label">Terminées</span>
+        </div>
+      </div>
+
+      <div class="kpi-card score" [class]="'score-' + getScoreClass(avgScore)">
+        <div class="kpi-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+          </svg>
+        </div>
+        <div class="kpi-content">
+          <span class="kpi-value">{{ avgScore }}<small>/100</small></span>
+          <span class="kpi-label">Score Santé Moyen</span>
+        </div>
+      </div>
+
+      <div class="kpi-card danger">
+        <div class="kpi-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+            <line x1="12" y1="9" x2="12" y2="13"/>
+            <line x1="12" y1="17" x2="12.01" y2="17"/>
+          </svg>
+        </div>
+        <div class="kpi-content">
+          <span class="kpi-value">{{ criticalBuses }}</span>
+          <span class="kpi-label">Bus Critiques (&lt;50)</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══════════ CHARTS ROW 1 ══════════ -->
+    <section class="charts-grid">
+
+      <!-- Statuts Maintenance -->
+      <div class="chart-card">
+        <div class="chart-header">
+          <h3 class="chart-title">Répartition par Statut</h3>
+          <span class="chart-subtitle">Maintenances</span>
+        </div>
+        <div class="chart-body">
+          <canvas #statutChart></canvas>
+        </div>
+      </div>
+
+      <!-- Types Maintenance -->
+      <div class="chart-card">
+        <div class="chart-header">
+          <h3 class="chart-title">Par Type</h3>
+          <span class="chart-subtitle">Préventive / Corrective / Urgente</span>
+        </div>
+        <div class="chart-body">
+          <canvas #typeChart></canvas>
+        </div>
+      </div>
+
+      <!-- État Moteur -->
+      <div class="chart-card">
+        <div class="chart-header">
+          <h3 class="chart-title">État Moteur</h3>
+          <span class="chart-subtitle">Diagnostics</span>
+        </div>
+        <div class="chart-body">
+          <canvas #moteurChart></canvas>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ══════════ CHARTS ROW 2 ══════════ -->
+    <section class="charts-grid charts-grid--wide">
+
+      <!-- Évolution mensuelle maintenances -->
+      <div class="chart-card chart-card--wide">
+        <div class="chart-header">
+          <h3 class="chart-title">Évolution des Maintenances</h3>
+          <span class="chart-subtitle">6 derniers mois</span>
+        </div>
+        <div class="chart-body chart-body--tall">
+          <canvas #monthChart></canvas>
+        </div>
+      </div>
+
+      <!-- Score santé moyen -->
+      <div class="chart-card chart-card--wide">
+        <div class="chart-header">
+          <h3 class="chart-title">Score Santé Moyen</h3>
+          <span class="chart-subtitle">Évolution mensuelle</span>
+        </div>
+        <div class="chart-body chart-body--tall">
+          <canvas #scoreChart></canvas>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ══════════ TABLES ══════════ -->
+    <section class="tables-grid">
+
+      <!-- Dernières maintenances -->
+      <div class="table-card">
+        <div class="table-card-header">
+          <h3>Dernières Maintenances</h3>
+          <span class="badge-count">{{ maintenances.slice(0,10).length }}</span>
+        </div>
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Bus</th>
+                <th>Type</th>
+                <th>Statut</th>
+                <th>Durée</th>
+                <th>Créée</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let m of maintenances.slice(0, 10)">
+                <td><code>{{ m.busId }}</code></td>
+                <td>
+                  <span class="type-pill" [class]="'type-' + m.type.toLowerCase()">
+                    {{ m.type }}
+                  </span>
+                </td>
+                <td>
+                  <span class="statut-pill" [class]="'statut-' + m.statut.toLowerCase().replace('_','-')">
+                    {{ m.statut === 'EN_ATTENTE' ? 'En Attente' : m.statut === 'EN_COURS' ? 'En Cours' : 'Terminé' }}
+                  </span>
+                </td>
+                <td class="duration-cell">{{ getDuration(m) }}</td>
+                <td class="date-cell">{{ formatDate(m.dateCreation) }}</td>
+              </tr>
+              <tr *ngIf="maintenances.length === 0">
+                <td colspan="5" class="empty-row">Aucune maintenance</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Derniers diagnostics -->
+      <div class="table-card">
+        <div class="table-card-header">
+          <h3>Derniers Diagnostics</h3>
+          <span class="badge-count">{{ diagnostics.slice(0,10).length }}</span>
+        </div>
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Bus</th>
+                <th>Moteur</th>
+                <th>Pneus</th>
+                <th>Score</th>
+                <th>Date</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let d of diagnostics.slice(0, 10)">
+                <td><code>{{ d.busId }}</code></td>
+                <td>
+                  <span class="etat-pill" [class]="'etat-' + d.etatMoteur.toLowerCase()">
+                    {{ d.etatMoteur === 'OK' ? 'OK' : d.etatMoteur === 'PROBLEME' ? 'Problème' : 'Panne' }}
+                  </span>
+                </td>
+                <td>
+                  <span class="etat-pill" [class]="'etat-' + d.etatPneu.toLowerCase()">
+                    {{ d.etatPneu === 'BON' ? 'Bon' : d.etatPneu === 'MOYEN' ? 'Moyen' : 'Mauvais' }}
+                  </span>
+                </td>
+                <td>
+                  <div class="score-bar-wrap">
+                    <div class="score-bar" [class]="getScoreClass(d.scoreSante ?? 0)"
+                         [style.width.%]="d.scoreSante ?? 0">
+                    </div>
+                    <span class="score-text">{{ d.scoreSante ?? '—' }}</span>
+                  </div>
+                </td>
+                <td class="date-cell">{{ formatDate(d.dateDiagnostic) }}</td>
+              </tr>
+              <tr *ngIf="diagnostics.length === 0">
+                <td colspan="5" class="empty-row">Aucun diagnostic</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </section>
+
+  </ng-container>
+</div>
+
+<!-- ══════════ PRINT STYLES ══════════ -->
+<style>
+  @media print {
+    .no-print-hide .header-actions,
+    .btn-export, .btn-refresh { display: none !important; }
+    .report-page { padding: 0 !important; }
+    .chart-card, .table-card { break-inside: avoid; }
+  }
+</style>

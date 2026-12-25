@@ -1,0 +1,133 @@
+<div class="auth-container">
+  <div class="auth-card">
+    <h2>{{ 'Login' | translate }}</h2>
+    <!-- Standard Login Form -->
+    <form (ngSubmit)="onSubmit()" #loginForm="ngForm" *ngIf="!isMfaStep">
+      <div class="form-group">
+        <label for="email">{{ 'Email' | translate }}</label>
+        <input
+          type="email"
+          id="email"
+          name="email"
+          [(ngModel)]="email"
+          required
+          email
+          [placeholder]="'Enter your email' | translate"
+        />
+        <div *ngIf="emailInvalid && emailTouched" class="error">
+          {{ 'Please enter a valid email' | translate }}
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="password">{{ 'Password' | translate }}</label>
+        <div class="password-input-wrapper">
+          <input
+            [type]="showPassword ? 'text' : 'password'"
+            id="password"
+            name="password"
+            [(ngModel)]="password"
+            required
+            minlength="8"
+            [placeholder]="'Enter your password' | translate"
+          />
+          <button type="button" class="password-toggle" (click)="togglePassword()">
+            <svg *ngIf="!showPassword" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+              <circle cx="12" cy="12" r="3"/>
+            </svg>
+            <svg *ngIf="showPassword" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/>
+              <line x1="1" y1="1" x2="23" y2="23"/>
+            </svg>
+          </button>
+        </div>
+        <div *ngIf="passwordInvalid && passwordTouched" class="error">
+          {{ 'Password must be at least 8 characters' | translate }}
+        </div>
+        <div class="forgot-password-link">
+          <a routerLink="/forgot-password">{{ 'Forgot Password?' | translate }}</a>
+        </div>
+      </div>
+
+      <div *ngIf="errorMessage" class="error-message">
+        {{ errorMessage }}
+      </div>
+
+      <button type="submit" [disabled]="isLoading || !loginForm.valid">
+        {{ (isLoading ? 'Logging in...' : 'Login') | translate }}
+      </button>
+
+      <p class="switch-auth">
+        {{ "Don't have an account?" | translate }} <a routerLink="/register">{{ 'Register here' | translate }}</a>
+      </p>
+
+      <div class="separator-container">
+        <div class="line"></div>
+        <span class="separator-text">{{ 'OR' | translate }}</span>
+        <div class="line"></div>
+      </div>
+
+      <div id="google-btn" class="google-login-container"></div>
+
+      <div class="biometric-login-container">
+        <button type="button" class="ai-face-btn" (click)="onLoginWithAiFace()" [disabled]="isLoading">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="bio-icon"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+          {{ 'Login with AI Facial Recognition' | translate }}
+        </button>
+      </div>
+
+      <!-- AI Camera Feed -->
+      <div class="ai-camera-container" *ngIf="showAiCamera">
+        <div class="video-wrapper">
+          <video id="aiCameraFeed" autoplay playsinline class="ai-camera-feed"></video>
+          <div class="camera-overlay"></div>
+        </div>
+        <div class="camera-actions">
+          <button type="button" class="btn btn-secondary" (click)="stopCamera()">{{ 'Cancel' | translate }}</button>
+          <button type="button" class="btn btn-primary" (click)="captureAndLogin()" [disabled]="isAiProcessing">
+            {{ (isAiProcessing ? 'Identifying...' : 'Verify Me') | translate }}
+          </button>
+        </div>
+      </div>
+    </form>
+
+    <!-- 2FA Verification Form -->
+    <form (ngSubmit)="onVerifyMfa()" *ngIf="isMfaStep" class="mfa-form">
+      <div class="mfa-header">
+        <div class="mfa-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#4f46e5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+        </div>
+        <h3>{{ 'Two-Step Verification' | translate }}</h3>
+        <p>{{ "We've sent a 6-digit verification code to" | translate }} <strong>{{email}}</strong>. {{ 'Please enter it below to continue.' | translate }}</p>
+      </div>
+
+      <div class="form-group">
+        <label for="mfaCode">{{ 'Verification Code' | translate }}</label>
+        <input
+          type="text"
+          id="mfaCode"
+          name="mfaCode"
+          [(ngModel)]="mfaCode"
+          placeholder="000000"
+          maxlength="6"
+          required
+          class="mfa-input"
+          autocomplete="one-time-code"
+        />
+      </div>
+
+      <div *ngIf="errorMessage" class="error-message">
+        {{ errorMessage }}
+      </div>
+
+      <button type="submit" [disabled]="isLoading || mfaCode.length < 6">
+        {{ (isLoading ? 'Verifying...' : 'Verify Code') | translate }}
+      </button>
+
+      <button type="button" class="back-btn" (click)="isMfaStep = false; mfaCode = ''">
+        {{ 'Back to Login' | translate }}
+      </button>
+    </form>
+  </div>
+</div>

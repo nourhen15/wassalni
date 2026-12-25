@@ -1,0 +1,78 @@
+<div class="admin-refunds-container">
+
+  <div class="page-header">
+    <h1>Billing - Refund Requests</h1>
+    <button class="btn-refresh" (click)="loadRefunds()" [disabled]="loading">
+      {{ loading ? 'Loading...' : 'Refresh' }}
+    </button>
+  </div>
+
+  <!-- Loading -->
+  <div class="loading-indicator" *ngIf="loading">
+    <div class="spinner"></div>
+    <p>Loading refund requests...</p>
+  </div>
+
+  <!-- Error -->
+  <div class="error-message" *ngIf="!loading && error">
+    <p>{{ error }}</p>
+    <button (click)="loadRefunds()">Retry</button>
+  </div>
+
+  <!-- Empty -->
+  <div class="empty-state" *ngIf="!loading && !error && refunds.length === 0">
+    <p>No refund requests found.</p>
+  </div>
+
+  <!-- Table -->
+  <div class="table-container" *ngIf="!loading && !error && refunds.length > 0">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Requested</th>
+          <th>Customer</th>
+          <th>Amount</th>
+          <th>Reason</th>
+          <th>Requested By</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let refund of refunds">
+          <td>{{ formatDate(refund.createdAt) }}</td>
+          <td>
+            <div class="customer-info">
+              <span class="customer-name">{{ refund.userName }}</span>
+            </div>
+          </td>
+          <td class="amount-cell">{{ refund.amount | currency:'TND' }}</td>
+          <td class="reason-cell">{{ refund.reason }}</td>
+          <td>{{ refund.requestedBy }}</td>
+          <td>
+            <span [class]="getStatusBadgeClass(refund.status)">
+              {{ refund.status }}
+            </span>
+          </td>
+          <td>
+            <div class="action-buttons" *ngIf="canApproveOrReject(refund.status)">
+              <button
+                class="btn-approve"
+                (click)="approveRefund(refund)"
+                [disabled]="processingRefundId === refund.refundId">
+                {{ processingRefundId === refund.refundId ? 'Processing...' : 'Approve' }}
+              </button>
+              <button
+                class="btn-reject"
+                (click)="rejectRefund(refund)"
+                [disabled]="processingRefundId === refund.refundId">
+                Reject
+              </button>
+            </div>
+            <span class="no-actions" *ngIf="!canApproveOrReject(refund.status)">-</span>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>

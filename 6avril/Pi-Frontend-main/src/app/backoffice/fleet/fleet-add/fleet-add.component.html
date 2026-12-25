@@ -1,0 +1,211 @@
+<div class="create-page">
+
+  <!-- SUCCESS OVERLAY -->
+  <div class="success-overlay" *ngIf="showSuccess">
+    <div class="success-card">
+      <div class="success-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="32" height="32">
+          <polyline points="20 6 9 17 4 12"/>
+        </svg>
+      </div>
+      <h3>Schedule created!</h3>
+      <p>Redirecting to fleet management…</p>
+    </div>
+  </div>
+
+  <!-- HEADER -->
+  <div class="create-header">
+    <button class="btn-back" (click)="cancel()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="15" height="15">
+        <polyline points="15,18 9,12 15,6"/>
+      </svg>
+      Back
+    </button>
+    <div>
+      <h2 class="page-title">New Schedule</h2>
+      <p class="page-sub">Select a route and bus, then set the trip details</p>
+    </div>
+  </div>
+
+  <!-- STEP PROGRESS -->
+  <div class="stepper">
+    <div class="step-item" [class.step-done]="currentStep > 1" [class.step-active]="currentStep === 1">
+      <div class="step-circle">
+        <svg *ngIf="currentStep > 1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" width="14" height="14">
+          <polyline points="20 6 9 17 4 12"/>
+        </svg>
+        <span *ngIf="currentStep <= 1">1</span>
+      </div>
+      <span class="step-label">Route</span>
+    </div>
+    <div class="step-line" [class.line-done]="currentStep > 1"></div>
+
+    <div class="step-item" [class.step-done]="currentStep > 2" [class.step-active]="currentStep === 2">
+      <div class="step-circle">
+        <svg *ngIf="currentStep > 2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" width="14" height="14">
+          <polyline points="20 6 9 17 4 12"/>
+        </svg>
+        <span *ngIf="currentStep <= 2">2</span>
+      </div>
+      <span class="step-label">Bus</span>
+    </div>
+    <div class="step-line" [class.line-done]="currentStep > 2"></div>
+
+    <div class="step-item" [class.step-active]="currentStep === 3">
+      <div class="step-circle"><span>3</span></div>
+      <span class="step-label">Details</span>
+    </div>
+  </div>
+
+  <!-- FORM CARD -->
+  <div class="form-card">
+
+    <!-- ═══ STEP 1: Select Route ═══ -->
+    <div *ngIf="currentStep === 1">
+      <h3 class="step-title">Select a route</h3>
+      <p class="step-desc">Choose the departure and arrival cities for this trip.</p>
+
+      <div class="option-list" *ngIf="routes.length > 0; else noRoutes">
+        <label class="option-item" *ngFor="let r of routes"
+               [class.option-selected]="selectedRoute?.id === r.id"
+               (click)="selectedRoute = r">
+          <div class="option-radio">
+            <span class="radio-dot" *ngIf="selectedRoute?.id === r.id"></span>
+          </div>
+          <div class="option-body">
+            <span class="option-main">{{ r.departureCity }}
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="13" height="13" style="margin:0 4px;vertical-align:middle;color:#9ca3af">
+                <path d="M5 12h14M12 5l7 7-7 7"/>
+              </svg>
+              {{ r.arrivalCity }}
+            </span>
+            <span class="option-sub" *ngIf="r.distanceKm">{{ r.distanceKm }} km</span>
+          </div>
+        </label>
+      </div>
+
+      <ng-template #noRoutes>
+        <div class="empty-hint">No routes available. Add routes from the backend first.</div>
+      </ng-template>
+
+      <div class="form-actions">
+        <button class="btn-ghost" type="button" (click)="cancel()">Cancel</button>
+        <button class="btn-primary" type="button" [disabled]="!isStep1Valid" (click)="nextStep()">
+          Next
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="14" height="14">
+            <path d="M5 12h14M12 5l7 7-7 7"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- ═══ STEP 2: Select Bus ═══ -->
+    <div *ngIf="currentStep === 2">
+      <h3 class="step-title">Select a bus</h3>
+      <p class="step-desc">Only available buses are shown. Capacity will be used to initialise available seats.</p>
+
+      <div class="option-list" *ngIf="buses.length > 0; else noBuses">
+        <label class="option-item" *ngFor="let b of buses"
+               [class.option-selected]="selectedBus?.id === b.id"
+               (click)="selectedBus = b">
+          <div class="option-radio">
+            <span class="radio-dot" *ngIf="selectedBus?.id === b.id"></span>
+          </div>
+          <div class="option-body">
+            <span class="option-main font-mono">{{ b.plateNumber }}</span>
+            <span class="option-sub">{{ b.capacity }} seats · {{ b.status }}</span>
+          </div>
+        </label>
+      </div>
+
+      <ng-template #noBuses>
+        <div class="empty-hint">No available buses. All buses may be in maintenance.</div>
+      </ng-template>
+
+      <div class="form-actions">
+        <button class="btn-ghost" type="button" (click)="prevStep()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="14" height="14">
+            <polyline points="15,18 9,12 15,6"/>
+          </svg>
+          Back
+        </button>
+        <button class="btn-primary" type="button" [disabled]="!isStep2Valid" (click)="nextStep()">
+          Next
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="14" height="14">
+            <path d="M5 12h14M12 5l7 7-7 7"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- ═══ STEP 3: Trip details ═══ -->
+    <div *ngIf="currentStep === 3">
+      <h3 class="step-title">Trip details</h3>
+      <p class="step-desc">Set departure and arrival times, and the ticket price.</p>
+
+      <!-- Summary pills -->
+      <div class="summary-pills">
+        <span class="pill">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="12" height="12">
+            <path d="M5 12h14M12 5l7 7-7 7"/>
+          </svg>
+          {{ selectedRoute?.departureCity }} → {{ selectedRoute?.arrivalCity }}
+        </span>
+        <span class="pill font-mono">{{ selectedBus?.plateNumber }}</span>
+        <span class="pill">{{ selectedBus?.capacity }} seats</span>
+      </div>
+
+      <div class="form-body">
+        <div class="form-row">
+          <div class="form-group">
+            <label>Departure time <span class="required">*</span></label>
+            <input class="form-input" type="datetime-local" [min]="today"
+                   [(ngModel)]="departureTime" name="departureTime"/>
+          </div>
+          <div class="form-group">
+            <label>Arrival time <span class="required">*</span></label>
+            <input class="form-input" type="datetime-local"
+                   [(ngModel)]="arrivalTime" name="arrivalTime"/>
+          </div>
+        </div>
+
+        <div class="error-msg" *ngIf="departureTime && arrivalTime && !isTimeValid">
+          Arrival must be after departure.
+        </div>
+
+        <div class="form-group">
+          <label>Price per seat (TND) <span class="required">*</span></label>
+          <input class="form-input price-input" type="number" min="1" placeholder="0.00"
+                 [(ngModel)]="price" name="price"/>
+        </div>
+
+        <div class="seats-info">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14">
+            <circle cx="12" cy="12" r="10"/>
+            <line x1="12" y1="8" x2="12" y2="12"/>
+            <line x1="12" y1="16" x2="12.01" y2="16"/>
+          </svg>
+          Available seats will be set automatically to <strong>{{ selectedBus?.capacity }}</strong> (bus capacity).
+        </div>
+
+        <div class="error-msg" *ngIf="errorMessage">{{ errorMessage }}</div>
+      </div>
+
+      <div class="form-actions">
+        <button class="btn-ghost" type="button" (click)="prevStep()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="14" height="14">
+            <polyline points="15,18 9,12 15,6"/>
+          </svg>
+          Back
+        </button>
+        <button class="btn-primary" type="button"
+                [disabled]="!isStep3Valid || submitting"
+                (click)="submit()">
+          <span class="spinner-sm" *ngIf="submitting"></span>
+          <span *ngIf="!submitting">Create Schedule</span>
+        </button>
+      </div>
+    </div>
+
+  </div><!-- /form-card -->
+</div>

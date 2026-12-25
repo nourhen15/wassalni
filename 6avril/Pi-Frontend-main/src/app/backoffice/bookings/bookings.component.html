@@ -1,0 +1,181 @@
+<div class="bookings-page">
+
+  <!-- Toolbar -->
+  <div class="toolbar">
+    <div class="toolbar-header">
+      <h2>Booking Management</h2>
+      <p class="text-muted">View and manage all customer bookings</p>
+    </div>
+    <div class="toolbar-actions">
+      <div class="search-box">
+        <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8"/>
+          <path d="M21 21l-4.35-4.35"/>
+        </svg>
+        <input type="text" class="search-input" placeholder="Search bookings..."
+               [(ngModel)]="searchQuery" (ngModelChange)="currentPage = 1">
+      </div>
+      <button class="btn-primary btn-filter" (click)="loadBookings()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
+          <polyline points="23 4 23 10 17 10"/>
+          <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+        </svg>
+        Refresh
+      </button>
+    </div>
+  </div>
+
+  <!-- Data Table -->
+  <div class="table-card">
+    <div class="table-responsive">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Booking ID</th>
+            <th>User ID</th>
+            <th>Tickets</th>
+            <th>Total Amount</th>
+            <th>Created At</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let booking of pagedBookings">
+            <td class="font-semibold text-primary">{{ booking.id | slice:0:8 }}...</td>
+            <td class="text-muted">{{ booking.userId | slice:0:8 }}...</td>
+            <td>{{ booking.tickets?.length || 0 }} seat(s)</td>
+            <td class="font-semibold text-success">${{ booking.totalPrice }}</td>
+            <td class="text-muted">{{ booking.createdAt | date:'MMM d, y' }}</td>
+            <td>
+              <span class="badge" [class]="getStatusColor(booking.status)">
+                {{ getStatusLabel(booking.status) }}
+              </span>
+            </td>
+            <td>
+              <div class="actions">
+                <!-- View -->
+                <button class="action-icon" title="View Details" (click)="viewDetail(booking.id)">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                    <circle cx="12" cy="12" r="3"/>
+                  </svg>
+                </button>
+                <!-- Cancel -->
+                <button class="action-icon" title="Cancel Booking"
+                        [disabled]="booking.status === 'CANCELLED' || booking.status === 'PAYMENT_FAILED'"
+                        (click)="cancelBooking(booking.id)">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"/>
+                    <line x1="15" y1="9" x2="9" y2="15"/>
+                    <line x1="9" y1="9" x2="15" y2="15"/>
+                  </svg>
+                </button>
+                <!-- Delete -->
+                <button class="action-icon delete" title="Delete Booking" (click)="deleteBooking(booking.id)">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="3 6 5 6 21 6"/>
+                    <path d="M19 6l-1 14H6L5 6"/>
+                    <path d="M10 11v6M14 11v6"/>
+                  </svg>
+                </button>
+              </div>
+            </td>
+          </tr>
+
+          <!-- Empty state -->
+          <tr *ngIf="pagedBookings.length === 0">
+            <td colspan="7" style="text-align:center; padding: 2rem; color: var(--text-tertiary);">
+              No bookings found
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="table-footer">
+      <span class="showing">
+        Showing {{ pagedBookings.length }} of {{ filteredBookings.length }} bookings
+      </span>
+      <div class="pagination-sm">
+        <button class="page-btn" [disabled]="currentPage === 1" (click)="goToPage(currentPage - 1)">
+          Previous
+        </button>
+        <button class="page-btn" *ngFor="let p of pages"
+                [class.active]="p === currentPage" (click)="goToPage(p)">
+          {{ p }}
+        </button>
+        <button class="page-btn" [disabled]="currentPage === totalPages" (click)="goToPage(currentPage + 1)">
+          Next
+        </button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ── DETAIL MODAL ── -->
+<div class="modal-backdrop" *ngIf="showDetail && selectedBooking" (click)="closeDetail()">
+  <div class="modal-card" (click)="$event.stopPropagation()">
+
+    <div class="modal-header">
+      <h3>Booking Details</h3>
+      <button class="modal-close" (click)="closeDetail()">✕</button>
+    </div>
+
+    <div class="modal-body">
+      <div class="modal-status-row">
+        <span class="badge" [class]="getStatusColor(selectedBooking.status)">
+          {{ getStatusLabel(selectedBooking.status) }}
+        </span>
+        <span class="text-muted" style="font-size:13px">
+          {{ selectedBooking.createdAt | date:'MMM d, y – h:mm a' }}
+        </span>
+      </div>
+
+      <div class="modal-info-grid">
+        <div class="modal-info-block">
+          <span>Booking ID</span>
+          <strong style="font-size:12px; font-family:monospace">{{ selectedBooking.id }}</strong>
+        </div>
+        <div class="modal-info-block">
+          <span>User ID</span>
+          <strong style="font-size:12px; font-family:monospace">{{ selectedBooking.userId }}</strong>
+        </div>
+        <div class="modal-info-block">
+          <span>Total Price</span>
+          <strong class="text-success">${{ selectedBooking.totalPrice }}</strong>
+        </div>
+        <div class="modal-info-block">
+          <span>Seats</span>
+          <strong>{{ selectedBooking.tickets?.length || 0 }}</strong>
+        </div>
+      </div>
+
+      <div class="tickets-section" *ngIf="selectedBooking.tickets?.length > 0">
+        <h4>Tickets</h4>
+        <div class="ticket-item" *ngFor="let t of selectedBooking.tickets; let i = index">
+          <div class="ticket-num">{{ i + 1 }}</div>
+          <div class="ticket-info">
+            <span class="ticket-id">{{ t.id }}</span>
+            <span class="badge badge-success" style="font-size:10px">{{ t.status }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Admin actions dans le modal -->
+      <div class="modal-actions">
+        <button class="btn-primary btn-filter"
+                *ngIf="selectedBooking.status === 'PENDING' || selectedBooking.status === 'CONFIRMED'"
+                (click)="cancelBooking(selectedBooking.id); closeDetail()">
+          Cancel Booking
+        </button>
+        <button class="btn-primary" style="background: var(--danger); box-shadow: none;"
+                (click)="deleteBooking(selectedBooking.id); closeDetail()">
+          Delete Booking
+        </button>
+      </div>
+    </div>
+
+  </div>
+</div>

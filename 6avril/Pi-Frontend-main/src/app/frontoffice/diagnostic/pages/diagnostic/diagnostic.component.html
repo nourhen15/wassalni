@@ -1,0 +1,77 @@
+<!-- src/app/frontoffice/diagnostic/pages/diagnostic/diagnostic.component.html -->
+<div class="diagnostic-page">
+  <div class="container">
+
+    <div class="page-header">
+      <div>
+        <h1>Bus Diagnostics</h1>
+        <p>View and submit bus condition reports</p>
+      </div>
+      <button class="btn-primary" (click)="addNew()">+ New Diagnostic</button>
+    </div>
+
+    <div *ngIf="errorMessage" class="alert alert-error">{{ errorMessage }}</div>
+    <div *ngIf="loading" class="loading-spinner">Loading...</div>
+
+    <div *ngIf="!loading && !errorMessage">
+
+      <div class="diagnostics-list">
+        <div class="diagnostic-card" *ngFor="let d of paginated">
+
+          <div class="diagnostic-header">
+            <div>
+              <!-- ✅ substring() — pas de pipe slice -->
+              <h3>Bus {{ d.busId}}...</h3>
+              <span class="date">{{ d.dateDiagnostic }}</span>
+            </div>
+            <!-- ✅ scoreClass() est une méthode du composant, pas une fonction importée directement -->
+            <div class="score-badge {{ scoreClass(d.scoreSante) }}">
+              <span>{{ scoreLabel(d.scoreSante) }}</span>
+            </div>
+          </div>
+
+          <div class="diagnostic-conditions">
+            <div class="condition-item">
+              <span class="cond-label">Motor</span>
+              <span class="cond-value">{{ labelMoteur(d.etatMoteur) }}</span>
+            </div>
+            <div class="condition-item">
+              <span class="cond-label">Tires</span>
+              <span class="cond-value">{{ labelPneu(d.etatPneu) }}</span>
+            </div>
+            <div class="condition-item">
+              <span class="cond-label">Oil</span>
+              <span class="cond-value">{{ labelHuile(d.niveauHuile) }}</span>
+            </div>
+            <div class="condition-item">
+              <span class="cond-label">Mileage</span>
+              <!-- ✅ pas de pipe number -->
+              <span class="cond-value">{{ d.kilometrage }} km</span>
+            </div>
+          </div>
+
+          <div *ngIf="d.remarque" class="diagnostic-remark">
+            <em>{{ d.remarque }}</em>
+          </div>
+
+          <div class="diagnostic-actions">
+            <button class="btn-info"   (click)="viewDetails(d.id)">Details</button>
+            <button class="btn-delete" (click)="delete(d.id)">Delete</button>
+          </div>
+
+        </div>
+      </div>
+
+      <div *ngIf="diagnostics.length === 0" class="empty-state">
+        <p>No diagnostics yet. Click "+ New Diagnostic" to get started.</p>
+      </div>
+
+      <div class="pagination" *ngIf="diagnostics.length > pageSize">
+        <button class="page-btn" (click)="prev()" [disabled]="currentPage === 1">← Previous</button>
+        <span class="page-info">Page {{ currentPage }}</span>
+        <button class="page-btn" (click)="next()" [disabled]="currentPage * pageSize >= diagnostics.length">Next →</button>
+      </div>
+
+    </div>
+  </div>
+</div>

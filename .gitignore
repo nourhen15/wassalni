@@ -1,0 +1,15 @@
+node_modules/
+target/
+dist/
+.angular/
+.env
+*.log
+node_modules/
+target/
+dist/
+.angular/
+.env
+*.log
+
+.claude/
+TestJwtGenerator.java

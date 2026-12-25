@@ -1,0 +1,229 @@
+.notifications-container {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 24px;
+  min-height: 80vh;
+}
+
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 24px;
+}
+
+.page-header h1 {
+  margin: 0;
+  font-size: 24px;
+  color: #333;
+}
+
+.filters {
+  display: flex;
+  gap: 8px;
+}
+
+.btn-filter {
+  padding: 8px 16px;
+  border: 1px solid #dee2e6;
+  background: white;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 14px;
+  color: #666;
+  transition: all 0.2s;
+}
+
+.btn-filter:hover {
+  background: #f8f9fa;
+}
+
+.btn-filter.active {
+  background: #007bff;
+  color: white;
+  border-color: #007bff;
+}
+
+.notifications-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.notification-item {
+  background: #fff;
+  border: 1px solid #e9ecef;
+  border-radius: 8px;
+  padding: 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  transition: background-color 0.2s;
+}
+
+.notification-item.unread {
+  background: #f0f7ff;
+  border-left: 4px solid #007bff;
+}
+
+.notification-item:hover {
+  background: #f8f9fa;
+}
+
+.notification-item.unread:hover {
+  background: #e6f2ff;
+}
+
+.notification-content {
+  flex: 1;
+}
+
+.notification-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.type-badge {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 12px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  background: #e9ecef;
+  color: #666;
+}
+
+.time {
+  font-size: 12px;
+  color: #999;
+  white-space: nowrap;
+}
+
+.notification-content h3 {
+  margin: 0 0 8px 0;
+  font-size: 16px;
+  color: #333;
+  font-weight: 600;
+}
+
+.notification-content p {
+  margin: 0 0 12px 0;
+  color: #666;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.notification-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.btn-mark-read {
+  background: none;
+  border: 1px solid #007bff;
+  color: #007bff;
+  padding: 4px 12px;
+  border-radius: 4px;
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.btn-mark-read:hover {
+  background: #007bff;
+  color: white;
+}
+
+.btn-delete {
+  background: none;
+  border: none;
+  color: #999;
+  font-size: 24px;
+  cursor: pointer;
+  padding: 0 8px;
+  line-height: 1;
+  border-radius: 4px;
+  transition: all 0.2s;
+}
+
+.btn-delete:hover {
+  color: #dc3545;
+  background: #fff5f5;
+}
+
+.pagination {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 16px;
+  margin-top: 24px;
+}
+
+.pagination button {
+  padding: 8px 16px;
+  border: 1px solid #dee2e6;
+  background: white;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 14px;
+}
+
+.pagination button:hover:not([disabled]) {
+  background: #f8f9fa;
+}
+
+.pagination button[disabled] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.pagination span {
+  color: #666;
+  font-size: 14px;
+}
+
+/* Priority & Type colors */
+.priority-low { background: #e2e3e5; color: #383d41; }
+.priority-medium { background: #fff3cd; color: #856404; }
+.priority-high { background: #f8d9fa; color: #6c757d; }
+.priority-urgent { background: #f8d7da; color: #721c24; }
+
+.type-payment_success { background: #d4edda; color: #155724; }
+.type-payment_failed { background: #f8d7da; color: #721c24; }
+.type-refund_requested { background: #fff3cd; color: #856404; }
+.type-refund_approved { background: #d4edda; color: #155724; }
+.type-refund_rejected { background: #f8d9fa; color: #6c757d; }
+.type-refund_request_new { background: #cce5ff; color: #004085; }
+.type-admin_announcement { background: #e2e3e5; color: #383d41; }
+.type-new_content { background: #d1ecf1; color: #0c5460; }
+.type-system_alert { background: #f8d7da; color: #721c24; }
+.type-booking_confirmed { background: #d4edda; color: #155724; }
+.type-booking_reminder { background: #fff3cd; color: #856404; }
+.type-ticket_issued { background: #cce5ff; color: #004085; }
+
+/* Responsive */
+@media (max-width: 768px) {
+  .notifications-container {
+    padding: 16px;
+  }
+
+  .page-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .notification-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+
+  .btn-delete {
+    align-self: flex-start;
+    margin-top: 8px;
+  }
+}

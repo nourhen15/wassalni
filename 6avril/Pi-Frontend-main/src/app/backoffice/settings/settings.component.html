@@ -1,0 +1,134 @@
+<div class="settings-container">
+  <div class="header">
+    <div class="header-content">
+      <h1>{{ 'General Settings' | translate }}</h1>
+      <p>{{ 'Configure your platform branding, look and feel, and localized data formats.' | translate }}</p>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-primary" (click)="saveSettings()" [disabled]="isLoading">
+        <i class="bi bi-save me-2"></i>
+        {{ isLoading ? 'Saving...' : 'Save Changes' }}
+      </button>
+    </div>
+  </div>
+
+  <div *ngIf="successMessage" class="alert alert-success mt-3 scale-in">
+    <i class="bi bi-check-circle-fill me-2"></i> {{ successMessage }}
+  </div>
+  <div *ngIf="errorMessage" class="alert alert-danger mt-3 scale-in">
+    <i class="bi bi-exclamation-triangle-fill me-2"></i> {{ errorMessage }}
+  </div>
+
+  <!-- Section Navigation Tabs -->
+  <div class="settings-nav mt-4">
+    <button [class.active]="activeSection === 'branding'" (click)="setActiveSection('branding')">
+      <i class="bi bi-building me-2"></i>{{ 'App Branding' | translate }}
+    </button>
+    <button [class.active]="activeSection === 'visual'" (click)="setActiveSection('visual')">
+      <i class="bi bi-palette me-2"></i>{{ 'Visual Identity' | translate }}
+    </button>
+    <button [class.active]="activeSection === 'localization'" (click)="setActiveSection('localization')">
+      <i class="bi bi-globe me-2"></i>{{ 'Localization' | translate }}
+    </button>
+  </div>
+
+  <div class="settings-content mt-4 animate-fade-in">
+    <!-- Branding Section -->
+    <div class="settings-card" *ngIf="activeSection === 'branding'">
+      <div class="card-header">
+        <h3>{{ 'App Branding' | translate }}</h3>
+        <p class="text-muted">{{ 'Manage your application name, logos, and identity icons.' | translate }}</p>
+      </div>
+      <div class="card-body">
+        <div class="row">
+          <div class="col-md-6 mb-3">
+            <label class="form-label">{{ 'Application Name' | translate }}</label>
+            <input type="text" class="form-input" [(ngModel)]="settings.appName" placeholder="Enter App Name">
+          </div>
+          <div class="col-md-6 mb-3">
+            <label class="form-label">Logo URL</label>
+            <input type="text" class="form-input" [(ngModel)]="settings.logoUrl" placeholder="https://example.com/logo.png">
+          </div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Favicon URL</label>
+          <input type="text" class="form-input" [(ngModel)]="settings.faviconUrl" placeholder="https://example.com/favicon.ico">
+          <small class="text-muted">This icon appears in browser tabs.</small>
+        </div>
+      </div>
+    </div>
+
+    <!-- Styling Section -->
+    <div class="settings-card" *ngIf="activeSection === 'visual'">
+      <div class="card-header">
+        <h3>Visual Identity</h3>
+        <p class="text-muted">Customize colors, fonts, and the dynamic theme of your dashboard.</p>
+      </div>
+      <div class="card-body">
+        <div class="row">
+          <div class="col-md-6 mb-3">
+            <label class="form-label">Primary Color</label>
+            <div class="color-picker-wrapper">
+              <input type="color" class="color-input" [(ngModel)]="settings.primaryColor">
+              <input type="text" class="form-input" [(ngModel)]="settings.primaryColor">
+            </div>
+          </div>
+          <div class="col-md-6 mb-3">
+            <label class="form-label">Accent Color</label>
+            <div class="color-picker-wrapper">
+              <input type="color" class="color-input" [(ngModel)]="settings.secondaryColor">
+              <input type="text" class="form-input" [(ngModel)]="settings.secondaryColor">
+            </div>
+          </div>
+        </div>
+        <div class="mb-4">
+          <label class="form-label">Font Family</label>
+          <select class="form-select" [(ngModel)]="settings.fontFamily">
+            <option *ngFor="let font of fontOptions" [value]="font">{{ font }}</option>
+          </select>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Default Theme Mode</label>
+          <div class="theme-toggle">
+            <button class="theme-btn" [class.active]="settings.themeMode === 'LIGHT'" (click)="settings.themeMode = 'LIGHT'">
+              <i class="bi bi-sun-fill me-2"></i> Light
+            </button>
+            <button class="theme-btn" [class.active]="settings.themeMode === 'DARK'" (click)="settings.themeMode = 'DARK'">
+              <i class="bi bi-moon-stars-fill me-2"></i> Dark
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Localization Section -->
+    <div class="settings-card" *ngIf="activeSection === 'localization'">
+      <div class="card-header">
+        <h3>Localization</h3>
+        <p class="text-muted">Control default languages, timezones, and display formats.</p>
+      </div>
+      <div class="card-body">
+        <div class="row">
+          <div class="col-md-4 mb-3">
+            <label class="form-label">Default Language</label>
+            <select class="form-select" [(ngModel)]="settings.defaultLanguage">
+              <option *ngFor="let lang of languageOptions" [value]="lang.code">{{ lang.name }}</option>
+            </select>
+          </div>
+          <div class="col-md-4 mb-3">
+            <label class="form-label">Timezone</label>
+            <select class="form-select" [(ngModel)]="settings.timeZone">
+              <option *ngFor="let tz of timezoneOptions" [value]="tz">{{ tz }}</option>
+            </select>
+          </div>
+          <div class="col-md-4 mb-3">
+            <label class="form-label">Date Format</label>
+            <select class="form-select" [(ngModel)]="settings.dateFormat">
+              <option *ngFor="let format of dateFormatOptions" [value]="format">{{ format }}</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,784 @@
+<div class="forum-page" (click)="closeNotificationsOnOutsideClick($event)">
+  <div class="container">
+
+    <div class="forum-header">
+      <div class="header-content">
+        <h1 class="forum-title">Community Forum</h1>
+        <p class="forum-subtitle">Connect with fellow travelers and share experiences</p>
+      </div>
+      <div class="header-actions">
+        <!-- 📌 Bookmark filter toggle -->
+        <button *ngIf="currentUser" class="btn-bookmark-filter" [class.active]="showOnlyBookmarks"
+                (click)="toggleBookmarkFilter()" title="Mes Favoris">
+          <svg viewBox="0 0 24 24" [attr.fill]="showOnlyBookmarks ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="2" width="20" height="20">
+            <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+          </svg>
+          <span>{{ showOnlyBookmarks ? 'Tous' : 'Favoris' }}</span>
+        </button>
+
+        <!-- 🔔 Notification Bell -->
+        <div *ngIf="currentUser" class="notification-container">
+          <button class="btn-notification" (click)="toggleNotifications()" title="Notifications">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="22" height="22">
+              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+              <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+            </svg>
+            <span class="notification-badge" *ngIf="notificationService.unreadCount > 0">
+              {{ notificationService.unreadCount > 9 ? '9+' : notificationService.unreadCount }}
+            </span>
+          </button>
+
+          <!-- Notification Dropdown -->
+          <div class="notification-dropdown" *ngIf="showNotificationDropdown">
+            <div class="notification-dropdown-header">
+              <h4>🔔 Notifications</h4>
+              <button class="mark-all-btn" (click)="markAllNotificationsRead()" 
+                      *ngIf="notificationService.unreadCount > 0">
+                Tout lire
+              </button>
+            </div>
+            <div class="notification-list">
+              <div *ngIf="notificationService.notifications.length === 0" class="notification-empty">
+                <span>🔕</span>
+                <p>Aucune notification</p>
+              </div>
+              <div *ngFor="let n of notificationService.notifications" 
+                   class="notification-item" 
+                   [class.unread]="!n.read"
+                   (click)="onNotificationClick(n)">
+                <span class="notification-icon">{{ notificationService.getNotificationIcon(n.type) }}</span>
+                <div class="notification-body">
+                  <p class="notification-message">{{ n.message }}</p>
+                  <span class="notification-time">{{ notificationService.getTimeAgo(n.createdAt) }}</span>
+                </div>
+                <span class="notification-dot" *ngIf="!n.read"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- N'affiche le bouton New Discussion que si l'utilisateur est connecté -->
+        <button *ngIf="currentUser" class="btn-new-thread" (click)="openCreateModal()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+          </svg>
+          New Discussion
+        </button>
+      </div>
+      <div *ngIf="!currentUser" class="login-prompt">
+        <p style="color: var(--text-secondary); font-size: 0.9rem;">
+          <a routerLink="/login" style="color: var(--primary-color); text-decoration: underline;">Connectez-vous</a> pour participer au forum.
+        </p>
+      </div>
+    </div>
+
+    <!-- ─── NOUVELLE MISE EN PAGE EN 3 COLONNES ─── -->
+    <div class="forum-main-layout">
+
+      <!-- SIDEBAR GAUCHE : PROFIL & NAVIGATION -->
+      <aside class="sidebar-left">
+        <!-- Carte Profil Utilisateur -->
+        <div class="sidebar-card user-profile-card animate-in" *ngIf="currentUser">
+          <div class="profile-bg-gradient"></div>
+          <div class="profile-content">
+            <div class="profile-avatar-wrapper">
+              <img src="assets/img/avatar.jpg" alt="Avatar" class="profile-avatar">
+              <span class="online-indicator"></span>
+            </div>
+            <h3 class="profile-name">{{ currentUser.username }}</h3>
+            <p class="profile-role">Voyageur Passionné</p>
+            <div class="profile-stats">
+              <div class="stat-item">
+                <span class="stat-value">{{ getUserProfileStats().posts }}</span>
+                <span class="stat-label">Posts</span>
+              </div>
+              <div class="stat-divider"></div>
+              <div class="stat-item">
+                <span class="stat-value">{{ getUserProfileStats().likes }}</span>
+                <span class="stat-label">Likes</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Navigation Menu -->
+        <div class="sidebar-card nav-card">
+          <h4 class="sidebar-title">Navigation</h4>
+          <ul class="sidebar-menu">
+            <li [class.active]="activeNav === 'new'" (click)="onSidebarNavClick('new')">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+              Flux Récent
+            </li>
+            <li [class.active]="activeNav === 'top'" (click)="onSidebarNavClick('top')">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+              Populaires
+            </li>
+            <li *ngIf="currentUser" [class.active]="activeNav === 'my-posts'" (click)="onSidebarNavClick('my-posts')">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+              Mes Posts
+            </li>
+          </ul>
+        </div>
+
+        <!-- 🏆 Top 5 Contributeurs -->
+        <div class="sidebar-card contributors-card" style="margin-bottom: 2rem;">
+          <h4 class="sidebar-title">🏆 Top Contributeurs</h4>
+          <div class="contributors-list" *ngIf="topContributors.length > 0">
+            <div class="contributor-item" *ngFor="let c of topContributors"
+                 [class.gold]="c.rank === 1"
+                 [class.silver]="c.rank === 2"
+                 [class.bronze]="c.rank === 3">
+              <span class="contributor-rank">{{ getRankMedal(c.rank) }}</span>
+              <img src="assets/img/avatar.jpg" alt="Avatar" class="contributor-avatar">
+              <div class="contributor-info">
+                <span class="contributor-name">{{ c.username }}</span>
+                <span class="contributor-posts">{{ c.postCount }} {{ c.postCount > 1 ? 'posts' : 'post' }}</span>
+              </div>
+            </div>
+          </div>
+          <div *ngIf="topContributors.length === 0" class="contributors-empty">
+            <span>📊</span>
+            <p>Pas encore de données</p>
+          </div>
+        </div>
+      </aside>
+
+      <!-- COLONNE CENTRALE : FLUX DE POSTS -->
+      <main class="forum-feed">
+
+    <!-- Barre recherche + tri -->
+    <div class="forum-toolbar">
+      <div class="search-wrapper">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="search-icon">
+          <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+        </svg>
+        <input type="text" class="search-input" placeholder="Rechercher un post, auteur..."
+               [(ngModel)]="searchQuery" (ngModelChange)="onSearchChange()">
+        <button *ngIf="searchQuery" class="search-clear" (click)="searchQuery=''; onSearchChange()">&times;</button>
+      </div>
+      
+      <div class="toolbar-right">
+        <div class="sort-wrapper">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><path d="M3 6h18M7 12h10M11 18h2"/></svg>
+          <select class="sort-select" [(ngModel)]="sortBy" (ngModelChange)="onSortChange()">
+            <option value="newest">Plus récents</option>
+            <option value="oldest">Plus anciens</option>
+            <option value="most_liked">Plus aimés</option>
+            <option value="most_commented">Plus commentés</option>
+          </select>
+        </div>
+        <span class="results-count" *ngIf="!isLoading">{{ filteredAndSorted.length }} discussion{{ filteredAndSorted.length > 1 ? 's' : '' }}</span>
+      </div>
+    </div>
+
+    <!-- No results state -->
+    <div *ngIf="!isLoading && filteredAndSorted.length === 0" class="no-results-state">
+      <div class="empty-icon">🔍</div>
+      <h3>Aucun résultat trouvé</h3>
+      <p>Essayez de modifier vos termes de recherche ou vos filtres.</p>
+    </div>
+
+    <div *ngIf="isLoading" class="text-center"><p>Loading discussions...</p></div>
+
+    <div class="threads-list" *ngIf="!isLoading">
+      <div class="thread-card social-post" *ngFor="let post of getDisplayedPosts(); let i = index" 
+           [style.animation-delay]="(i * 50) + 'ms'"
+           [id]="'post-' + post.id">
+
+        <div class="post-header">
+          <img src="assets/img/avatar.jpg" alt="Avatar" class="avatar">
+          <div class="author-info">
+            <!-- Utilisation du USERNAME dynamique ! -->
+            <h4 class="author-name">{{ post.username || 'Voyageur Inconnu' }}</h4>
+            <div class="author-meta">
+              <span class="time-ago">{{ post.createdAt | date:'medium' }}</span>
+              <!-- 🤖 Sentiment Badge -->
+              <span *ngIf="post.sentiment" class="sentiment-badge" [ngClass]="getSentimentClass(post.sentiment)"
+                    [title]="getSentimentLabel(post.sentiment)">
+                {{ getSentimentEmoji(post.sentiment) }} {{ getSentimentLabel(post.sentiment) }}
+              </span>
+            </div>
+          </div>
+          <!-- 📌 Bookmark Button -->
+          <button *ngIf="currentUser" class="bookmark-btn" [class.bookmarked]="post.bookmarked"
+                  (click)="toggleBookmark(post)" [title]="post.bookmarked ? 'Retirer des favoris' : 'Ajouter aux favoris'">
+            <svg viewBox="0 0 24 24" [attr.fill]="post.bookmarked ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="2" width="20" height="20">
+              <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+            </svg>
+            <span class="bookmark-count" *ngIf="post.bookmarkCount && post.bookmarkCount > 0">{{ post.bookmarkCount }}</span>
+          </button>
+        </div>
+
+        <div class="post-body">
+          <h3 class="post-title">{{ post.title }}</h3>
+          <p class="post-content">{{ post.content }}</p>
+          <!-- 🔥 Affichage de l'image du post si elle existe -->
+          <div class="post-image-wrapper" *ngIf="getPostImageUrl(post)">
+            <img [src]="getPostImageUrl(post)" [alt]="post.title" class="post-image" loading="lazy">
+          </div>
+
+          <!-- 🌐 Inline Translation Display -->
+          <div class="translation-block" *ngIf="post.id && showTranslation[post.id] && translatedPosts[post.id]">
+            <div class="translation-header">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
+              <span>Traduction ({{ getTranslateLangFlag() }})</span>
+              <button class="translation-close" (click)="showTranslation[post.id!] = false" title="Masquer">✕</button>
+            </div>
+            <h3 class="translated-title">{{ translatedPosts[post.id].title }}</h3>
+            <p class="translated-content">{{ translatedPosts[post.id].content }}</p>
+          </div>
+
+          <!-- Translation loading -->
+          <div class="translation-loading" *ngIf="post.id && isTranslating[post.id]">
+            <div class="translation-spinner"></div>
+            <span>Traduction en cours...</span>
+          </div>
+        </div>
+
+        <!-- Détail des réactions Facebook Style -->
+        <div class="reaction-summary-bar" *ngIf="post.reactionCounts && getReactionSummary(post).length > 0">
+          <div class="emoji-cluster">
+            <span class="emoji-icon" *ngFor="let summary of getReactionSummary(post); let i = index" 
+                  [style.zIndex]="10 - i" [title]="summary.count + ' ' + summary.emoji">{{ summary.emoji }}</span>
+            <span class="emoji-total-count">{{ post.likesCount || 0 }}</span>
+          </div>
+          <div class="summary-right" *ngIf="post.commentsCount && post.commentsCount > 0">
+            <span class="summary-text" (click)="toggleComments(post.id)">{{ post.commentsCount }} commentaires</span>
+          </div>
+        </div>
+
+        <div class="post-actions-bar">
+          <!-- ⭐ NOUVEAU SYSTÈME DE RÉACTIONS (FACEBOOK STYLE) ⭐ -->
+          <div class="reaction-container">
+            <button class="action-btn reaction-main-btn" 
+                    [style.color]="getReactionColor(post.currentUserReaction)"
+                    (click)="reactToPost(post.id, 'LIKE')">
+               <!-- Si pas de réaction, on met l'icône de base -->
+              <svg *ngIf="!post.currentUserReaction" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"></path></svg>
+              <!-- Sinon on met l'émoji -->
+              <span class="reaction-emoji-current" *ngIf="post.currentUserReaction">{{ getReactionEmoji(post.currentUserReaction) }}</span>
+              <!-- On affiche juste le label sans le compte global, classique UX -->
+              <span>{{ getReactionText(post.currentUserReaction) }}</span>
+            </button>
+
+            <!-- Le popover transparent avec les emojis -->
+            <div class="reaction-popover">
+              <span class="reaction-emoji anim-delay-1" (click)="reactToPost(post.id, 'LIKE')">👍</span>
+              <span class="reaction-emoji anim-delay-2" (click)="reactToPost(post.id, 'LOVE')">❤️</span>
+              <span class="reaction-emoji anim-delay-3" (click)="reactToPost(post.id, 'HAHA')">😂</span>
+              <span class="reaction-emoji anim-delay-4" (click)="reactToPost(post.id, 'WOW')">😮</span>
+              <span class="reaction-emoji anim-delay-5" (click)="reactToPost(post.id, 'SAD')">😢</span>
+              <span class="reaction-emoji anim-delay-6" (click)="reactToPost(post.id, 'ANGRY')">😡</span>
+            </div>
+          </div>
+
+          <button class="action-btn" (click)="toggleComments(post.id)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            <span>Commenter</span>
+          </button>
+
+          <!-- 🔊 Text-to-Speech button -->
+          <button *ngIf="ttsSupported" 
+                  class="action-btn tts-btn" 
+                  [class.tts-active]="ttsSpeaking[post.id!]"
+                  [class.tts-paused]="ttsPaused[post.id!]"
+                  (click)="speakPost(post)" 
+                  [title]="getTTSState(post.id!) === 'playing' ? 'Pause' : getTTSState(post.id!) === 'paused' ? 'Reprendre' : 'Écouter'">
+            <!-- Idle: speaker icon -->
+            <svg *ngIf="getTTSState(post.id!) === 'idle'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+              <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            </svg>
+            <!-- Playing: pause icon -->
+            <svg *ngIf="getTTSState(post.id!) === 'playing'" viewBox="0 0 24 24" fill="currentColor" width="18" height="18">
+              <rect x="6" y="4" width="4" height="16" rx="1"></rect>
+              <rect x="14" y="4" width="4" height="16" rx="1"></rect>
+            </svg>
+            <!-- Paused: play icon -->
+            <svg *ngIf="getTTSState(post.id!) === 'paused'" viewBox="0 0 24 24" fill="currentColor" width="18" height="18">
+              <polygon points="5 3 19 12 5 21 5 3"></polygon>
+            </svg>
+            <span>{{ getTTSState(post.id!) === 'playing' ? 'Pause' : getTTSState(post.id!) === 'paused' ? 'Reprendre' : 'Écouter' }}</span>
+          </button>
+
+          <!-- Stop TTS button (only when playing) -->
+          <button *ngIf="ttsSupported && ttsSpeaking[post.id!]" 
+                  class="action-btn tts-stop-btn" 
+                  (click)="stopTTS()" 
+                  title="Arrêter la lecture">
+            <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16">
+              <rect x="6" y="6" width="12" height="12" rx="2"></rect>
+            </svg>
+          </button>
+
+          <!-- 🌐 Translate button -->
+          <div class="translate-container">
+            <button class="action-btn translate-btn" 
+                    [class.translate-active]="post.id && showTranslation[post.id!]"
+                    (click)="translatePost(post)"
+                    [disabled]="post.id && isTranslating[post.id!]"
+                    title="Traduire ce post">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10"></circle>
+                <line x1="2" y1="12" x2="22" y2="12"></line>
+                <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+              </svg>
+              <span>{{ post.id && showTranslation[post.id!] ? 'Original' : 'Traduire' }}</span>
+            </button>
+            <!-- Language selector popover -->
+            <div class="translate-lang-popover">
+              <span *ngFor="let lang of translationLanguages" 
+                    class="translate-lang-option"
+                    [class.active]="translateLang === lang.code"
+                    (click)="translateLang = lang.code; onTranslateLangChange(post)"
+                    [title]="lang.label">
+                {{ lang.flag }}
+              </span>
+            </div>
+          </div>
+
+                    <!-- Signal button, visible to logged in non-owners -->
+          <button *ngIf="currentUser && !canModify(post.userId)"
+                  class="action-btn report-btn"
+                  (click)="openReportModal(post.id!)" title="Signaler ce post">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/>
+            </svg>
+            Signaler
+          </button>
+
+          <div class="owner-actions" *ngIf="canModify(post.userId)" style="margin-left: auto; display: flex; gap: 0.5rem;">
+            <button class="action-btn edit-btn" title="Modifier ce post" (click)="openEditModal(post)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+              </svg>
+            </button>
+            <button class="action-btn delete-btn" title="Supprimer ce post" (click)="deletePost(post.id)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="comments-section" *ngIf="post.id && showComments[post.id]">
+
+          <!-- Masquer l'input si non connecté -->
+          <div class="comment-input-box" *ngIf="currentUser">
+            <img src="assets/img/avatar.jpg" alt="Avatar" class="comment-avatar">
+            <div class="input-with-counter">
+              <input type="text" [(ngModel)]="newCommentContent[post.id]" 
+                     placeholder="Écrire un commentaire..." 
+                     maxlength="1000"
+                     (keyup.enter)="submitComment(post.id)">
+              <div class="char-counter" [class.invalid]="(newCommentContent[post.id!]?.length || 0) < 3">
+                {{ newCommentContent[post.id!]?.length || 0 }} / 1000
+              </div>
+            </div>
+            <button class="btn-send" (click)="submitComment(post.id)" 
+                    [disabled]="(newCommentContent[post.id!]?.trim()?.length || 0) < 3">
+              Envoyer
+            </button>
+          </div>
+          <!-- 🤖 Bad Words Error (inline, per-post) -->
+          <div class="comment-bad-words-error" *ngIf="post.id && commentBadWordsError[post.id]">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
+              <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+              <line x1="12" y1="9" x2="12" y2="13"></line>
+              <line x1="12" y1="17" x2="12.01" y2="17"></line>
+            </svg>
+            <span>{{ commentBadWordsError[post.id!] }}</span>
+          </div>
+          <div *ngIf="!currentUser" style="padding: 10px; text-align: center; font-size: 0.85rem; color: #777;">
+            Connectez-vous pour ajouter un commentaire.
+          </div>
+
+          <div class="comments-list">
+            <div class="comment-item" *ngFor="let comment of (post.id ? postComments[post.id] : [])">
+              <img src="assets/img/avatar.jpg" alt="Avatar" class="comment-avatar">
+
+              <div class="comment-thread">
+                <!-- ── Bulle du commentaire principal ── -->
+                <div class="comment-bubble">
+                  <div class="comment-header">
+                    <span class="comment-author">{{ comment.username || 'Voyageur Inconnu' }}</span>
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                      <span class="comment-time">{{ comment.createdAt | date:'shortTime' }}</span>
+                      <button *ngIf="canModify(comment.userId) && editingCommentId !== comment.id"
+                              (click)="startEditComment(comment)" class="btn-inline-edit" title="Modifier">✏️</button>
+                    </div>
+                  </div>
+
+                  <p class="comment-text" *ngIf="editingCommentId !== comment.id">{{ comment.content }}</p>
+
+                  <div *ngIf="editingCommentId === comment.id" class="edit-comment-container">
+                    <div class="input-with-counter">
+                      <input type="text" [(ngModel)]="editCommentText" 
+                             maxlength="1000"
+                             (keyup.enter)="saveEditComment(post.id!, comment.id!)" 
+                             class="edit-comment-input" autofocus>
+                      <div class="char-counter" [class.invalid]="(editCommentText.trim().length || 0) < 3">
+                        {{ editCommentText.length || 0 }} / 1000
+                      </div>
+                    </div>
+                    <div class="edit-actions-row">
+                      <button (click)="saveEditComment(post.id!, comment.id!)" 
+                              class="btn-save-inline" 
+                              [disabled]="(editCommentText.trim().length || 0) < 3">Enregistrer</button>
+                      <button (click)="cancelEditComment()" class="btn-cancel-inline">Annuler</button>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- ── Actions sous le commentaire ── -->
+                <div class="comment-footer-actions" *ngIf="editingCommentId !== comment.id">
+                  <!-- Bouton Répondre (seulement si connecté) -->
+                  <button *ngIf="currentUser" class="btn-reply-action"
+                          [class.active]="replyingToCommentId === comment.id"
+                          (click)="startReply(comment.id!)">
+                    💬 Répondre
+                  </button>
+
+                  <!-- Afficher/masquer les réponses -->
+                  <button *ngIf="comment.replies?.length"
+                          class="btn-toggle-replies"
+                          (click)="toggleReplies(comment.id!)">
+                    {{ showReplies[comment.id!] ? 'Masquer' : 'Voir' }} les reponses ({{ comment.replies?.length || 0 }})
+                  </button>
+
+                  <!-- Supprimer le commentaire parent -->
+                  <button *ngIf="canModify(comment.userId)"
+                          class="btn-delete-comment-inline"
+                          (click)="deleteComment(post.id, comment.id)" title="Supprimer">
+                    🗑️
+                  </button>
+                </div>
+
+                <!-- ── Champ de saisie d'une réponse ── -->
+                <div class="reply-input-box" *ngIf="replyingToCommentId === comment.id">
+                  <img src="assets/img/avatar.jpg" alt="Avatar" class="comment-avatar reply-avatar">
+                  <div class="reply-input-inner">
+                    <span class="reply-mention">&#64;{{ comment.username }}</span>
+                    <div class="input-with-counter">
+                      <input type="text"
+                             [(ngModel)]="replyContent[comment.id!]"
+                             placeholder="Votre réponse..."
+                             maxlength="1000"
+                             (keyup.enter)="submitReply(post.id, comment.id!)"
+                             autofocus>
+                      <div class="char-counter" [class.invalid]="(replyContent[comment.id!]?.trim()?.length || 0) < 3">
+                        {{ replyContent[comment.id!]?.length || 0 }} / 1000
+                      </div>
+                    </div>
+                    <div class="reply-actions">
+                      <button class="btn-send-reply" (click)="submitReply(post.id, comment.id!)"
+                              [disabled]="(replyContent[comment.id!]?.trim()?.length || 0) < 3">
+                        Envoyer
+                      </button>
+                      <button class="btn-cancel-reply" (click)="cancelReply()">Annuler</button>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- ── Liste des réponses (imbriquées) ── -->
+                <div class="replies-list" *ngIf="showReplies[comment.id!] && comment.replies?.length">
+                  <div class="reply-item" *ngFor="let reply of comment.replies">
+                    <img src="assets/img/avatar.jpg" alt="Avatar" class="comment-avatar reply-avatar">
+                    
+                    <div class="reply-bubble" *ngIf="editingReplyId !== reply.id">
+                      <div class="comment-header">
+                        <span class="comment-author">{{ reply.username || 'Inconnu' }}</span>
+                        <span class="comment-time">{{ reply.createdAt | date:'shortTime' }}</span>
+                      </div>
+                      <p class="comment-text">{{ reply.content }}</p>
+                    </div>
+
+                    <!-- ── Interface d'édition de réponse ── -->
+                    <div class="edit-comment-wrapper" *ngIf="editingReplyId === reply.id">
+                      <div class="input-with-counter">
+                        <textarea [(ngModel)]="editReplyText" class="edit-comment-input" rows="2" maxlength="1000"></textarea>
+                        <div class="char-counter" [class.invalid]="(editReplyText.trim().length || 0) < 3">
+                          {{ editReplyText.length || 0 }} / 1000
+                        </div>
+                      </div>
+                      <div class="edit-actions-row">
+                        <button class="btn-save-inline" (click)="saveEditReply(post.id!, comment.id!, reply)"
+                                [disabled]="(editReplyText.trim().length || 0) < 3">Enregistrer</button>
+                        <button class="btn-cancel-inline" (click)="cancelEditReply()">Annuler</button>
+                      </div>
+                    </div>
+
+                    <!-- Actions alignées sur la réponse -->
+                    <div class="inline-comment-actions" *ngIf="canModify(reply.userId) && editingReplyId !== reply.id">
+                      <button class="btn-edit-comment-inline small" (click)="startEditReply(reply)" title="Modifier">
+                        ✏️
+                      </button>
+                      <button class="btn-delete-comment-inline small" (click)="deleteReply(post.id!, comment.id!, reply.id!)" title="Supprimer">
+                        🗑️
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+              </div>
+            </div>
+
+            <p *ngIf="post.id && (!postComments[post.id] || postComments[post.id].length === 0)" class="no-comments">
+              Aucun commentaire pour le moment. Soyez le premier !
+            </p>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Pagination fonctionnelle -->
+    <nav class="pagination" *ngIf="totalPages > 1">
+      <button class="page-btn" [disabled]="currentPage === 1" (click)="goToPage(currentPage - 1)">
+        &larr; Préc
+      </button>
+      
+      <div class="page-numbers">
+        <button *ngFor="let p of pageNumbers"
+                class="page-btn" [class.active]="p === currentPage"
+                (click)="goToPage(p)">
+          {{ p }}
+        </button>
+      </div>
+
+      <button class="page-btn" [disabled]="currentPage === totalPages" (click)="goToPage(currentPage + 1)">
+        Suivant &rarr;
+      </button>
+      
+      <span class="pagination-info">Page {{ currentPage }} sur {{ totalPages }}</span>
+    </nav>
+  </main>
+
+      <!-- SIDEBAR DROITE : TENDANCES & STATS -->
+      <aside class="sidebar-right">
+        
+        <!-- Trending Discussions -->
+        <div class="sidebar-card trending-card">
+          <h4 class="sidebar-title">🔥 À la Une</h4>
+          <div class="trending-list">
+            <div class="trending-item" *ngFor="let post of getTrendingPosts(); let i = index" (click)="scrollToPost(post.id!)">
+              <div class="trending-rank">#{{ i + 1 }}</div>
+              <div class="trending-info">
+                <h5 class="trending-post-title">{{ post.title }}</h5>
+                <span class="trending-meta">{{ (post.likesCount || 0) + (post.commentsCount || 0) }} interactions</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Community Stats -->
+        <div class="sidebar-card stats-card">
+          <h4 class="sidebar-title">Communauté</h4>
+          <div class="stats-grid">
+            <div class="stat-box">
+              <span class="stat-count">{{ getForumStats().totalPosts }}</span>
+              <span class="stat-name">Histoires</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-count">{{ getForumStats().members }}</span>
+              <span class="stat-name">Voyageurs Actifs</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Help/Safety Widget -->
+        <div class="sidebar-card safety-card">
+          <div class="safety-icon">🛡️</div>
+          <h5>Charte de la communauté</h5>
+          <p>Respectez les autres voyageurs et partagez vos meilleures astuces !</p>
+          <button class="btn-link">En savoir plus</button>
+        </div>
+      </aside>
+
+    </div> <!-- Close forum-main-layout -->
+  </div> <!-- Close container -->
+
+  <div class="modal-overlay" *ngIf="showModal">
+    <div class="modal-card animate-in">
+      <div class="modal-header">
+        <h2 style="margin: 0; color: var(--text-primary);">
+          {{ isEditing ? 'Modifier la discussion' : 'Démarrer une discussion' }}
+        </h2>
+        <button class="btn-close" (click)="closeModal()" style="background: none; border: none; font-size: 1.5rem; cursor: pointer; color: var(--text-tertiary);">&times;</button>
+      </div>
+
+      <div class="modal-body" style="padding: 1.5rem 0;">
+
+        <!-- 🎙️ Speech-to-Text Language Selector (shown only if supported) -->
+        <div class="stt-controls" *ngIf="speechSupported">
+          <div class="stt-controls-left">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16" style="color: var(--primary-color);"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="23"></line><line x1="8" y1="23" x2="16" y2="23"></line></svg>
+            <span class="stt-label">Dictée vocale</span>
+            <select class="stt-lang-select" [(ngModel)]="speechLang">
+              <option *ngFor="let lang of availableLanguages" [value]="lang.code">{{ lang.flag }} {{ lang.label }}</option>
+            </select>
+          </div>
+          <div class="stt-status" *ngIf="isAnyRecording()">
+            <span class="stt-pulse-dot"></span>
+            <span class="stt-status-text">Écoute en cours...</span>
+            <span class="stt-confidence" *ngIf="speechConfidence > 0">{{ speechConfidence }}%</span>
+          </div>
+        </div>
+
+        <div class="form-group" style="margin-bottom: 1.25rem;">
+          <label style="display: block; margin-bottom: 0.5rem; font-weight: 600; color: var(--text-secondary);">Titre du sujet</label>
+          <div class="stt-input-row">
+            <div class="input-with-counter" style="flex:1;">
+              <input type="text" [(ngModel)]="newPost.title" 
+                     placeholder="De quoi voulez-vous parler ?" 
+                     maxlength="100"
+                     style="width: 100%; padding: 0.75rem; border-radius: var(--radius-md); border: 1.5px solid var(--border-color); background: var(--bg-secondary); color: var(--text-primary);"
+                     [style.borderColor]="isRecording['title'] ? 'var(--primary-color)' : ''">
+              <div class="char-counter" [class.invalid]="(newPost.title.trim().length || 0) < 5">
+                 {{ newPost.title.length || 0 }} / 100
+              </div>
+            </div>
+            <button *ngIf="speechSupported" 
+                    class="stt-mic-btn" 
+                    [class.recording]="isRecording['title']" 
+                    (click)="startSpeechRecognition('title')"
+                    [title]="isRecording['title'] ? 'Arrêter la dictée' : 'Dicter le titre'"
+                    type="button">
+              <svg *ngIf="!isRecording['title']" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18">
+                <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+                <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+                <line x1="12" y1="19" x2="12" y2="23"></line><line x1="8" y1="23" x2="16" y2="23"></line>
+              </svg>
+              <svg *ngIf="isRecording['title']" viewBox="0 0 24 24" fill="currentColor" width="18" height="18">
+                <rect x="6" y="6" width="12" height="12" rx="2"></rect>
+              </svg>
+            </button>
+          </div>
+          <!-- Interim preview for title -->
+          <div class="stt-interim" *ngIf="isRecording['title'] && speechInterimText">
+            <span class="stt-interim-dot"></span>
+            <span class="stt-interim-text">{{ speechInterimText }}</span>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label style="display: block; margin-bottom: 0.5rem; font-weight: 600; color: var(--text-secondary);">Votre message</label>
+          <div class="stt-input-row">
+            <div class="input-with-counter" style="flex:1;">
+              <textarea [(ngModel)]="newPost.content" rows="5" 
+                        placeholder="Détaillez votre pensée..." 
+                        maxlength="2000"
+                        style="width: 100%; padding: 0.75rem; border-radius: var(--radius-md); border: 1.5px solid var(--border-color); background: var(--bg-secondary); color: var(--text-primary); resize: none;"
+                        [style.borderColor]="isRecording['content'] ? 'var(--primary-color)' : ''"></textarea>
+              <div class="char-counter" [class.invalid]="(newPost.content.trim().length || 0) < 10">
+                {{ newPost.content.length || 0 }} / 2000
+              </div>
+            </div>
+            <button *ngIf="speechSupported" 
+                    class="stt-mic-btn stt-mic-btn-content" 
+                    [class.recording]="isRecording['content']" 
+                    (click)="startSpeechRecognition('content')"
+                    [title]="isRecording['content'] ? 'Arrêter la dictée' : 'Dicter le contenu'"
+                    type="button">
+              <svg *ngIf="!isRecording['content']" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18">
+                <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+                <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+                <line x1="12" y1="19" x2="12" y2="23"></line><line x1="8" y1="23" x2="16" y2="23"></line>
+              </svg>
+              <svg *ngIf="isRecording['content']" viewBox="0 0 24 24" fill="currentColor" width="18" height="18">
+                <rect x="6" y="6" width="12" height="12" rx="2"></rect>
+              </svg>
+            </button>
+          </div>
+          <!-- Interim preview for content -->
+          <div class="stt-interim" *ngIf="isRecording['content'] && speechInterimText">
+            <span class="stt-interim-dot"></span>
+            <span class="stt-interim-text">{{ speechInterimText }}</span>
+          </div>
+        </div>
+
+        <!-- 🔥 Section Upload d'image (optionnelle) -->
+        <div class="form-group image-upload-section">
+          <label style="display: block; margin-bottom: 0.5rem; font-weight: 600; color: var(--text-secondary);">
+            📷 Ajouter une image <span style="font-weight:400; font-size:0.8rem; color: var(--text-tertiary);">(optionnel, max 5 Mo)</span>
+          </label>
+
+          <!-- Aperçu de l'image sélectionnée -->
+          <div *ngIf="imagePreviewUrl" class="image-preview-container">
+            <img [src]="imagePreviewUrl" alt="Aperçu" class="image-preview">
+            <button class="btn-remove-image" type="button" (click)="removeSelectedImage()">✕ Retirer</button>
+          </div>
+
+          <!-- Label stylisé comme un bouton upload -->
+          <label *ngIf="!imagePreviewUrl" class="upload-label" for="imageUpload">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="22" height="22">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="17 8 12 3 7 8"/>
+              <line x1="12" y1="3" x2="12" y2="15"/>
+            </svg>
+            Choisir une image
+          </label>
+          <input type="file" id="imageUpload" accept="image/*" style="display: none;" (change)="onImageSelected($event)">
+        </div>
+      </div>
+
+
+      <!-- 🤖 Bad Words Error -->
+      <div class="bad-words-error" *ngIf="badWordsError">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18">
+          <circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line>
+        </svg>
+        <span>{{ badWordsError }}</span>
+      </div>
+
+      <div class="modal-footer" style="display: flex; justify-content: flex-end; gap: 0.75rem;">
+        <button class="btn-cancel" (click)="closeModal()" style="padding: 0.625rem 1.25rem; border-radius: var(--radius-md); border: 1.5px solid var(--border-color); background: transparent; color: var(--text-secondary); cursor: pointer;">
+          Annuler
+        </button>
+        <button class="btn-submit" (click)="submitPost()" [disabled]="!isPostValid() || isUploadingImage" style="padding: 0.625rem 1.25rem; border-radius: var(--radius-md); border: none; background: var(--gradient-primary); color: white; cursor: pointer; font-weight: 600;">
+          <span *ngIf="isUploadingImage">⏳ Upload en cours...</span>
+          <span *ngIf="!isUploadingImage">{{ isEditing ? 'Mettre à jour' : 'Publier' }}</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+
+
+  <!-- MODAL SIGNALEMENT -->
+  <div class="modal-overlay" *ngIf="showReportModal" (click)="closeReportModal()">
+    <div class="modal-card animate-in report-modal" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div style="display:flex;align-items:center;gap:0.6rem;">
+          <span style="font-size:1.4rem;">&#128681;</span>
+          <h2 style="margin:0;color:var(--text-primary);">Signaler ce contenu</h2>
+        </div>
+        <button class="btn-close" (click)="closeReportModal()" style="background:none;border:none;font-size:1.5rem;cursor:pointer;color:var(--text-tertiary);">&#215;</button>
+      </div>
+      <div class="modal-body" style="padding:1.5rem 0;">
+        <p style="color:var(--text-secondary);font-size:0.9rem;margin-bottom:1.25rem;">
+          Aidez-nous a maintenir une communaute saine. Selectionnez la raison :
+        </p>
+        <div class="report-reasons-grid">
+          <label *ngFor="let r of reportReasons" class="reason-option" [class.selected]="reportForm.reason === r">
+            <input type="radio" name="reportReason" [value]="r" [(ngModel)]="reportForm.reason" style="display:none;">
+            {{ r }}
+          </label>
+        </div>
+        <div class="form-group" style="margin-top:1.25rem;">
+          <label style="display:block;margin-bottom:0.5rem;font-weight:600;color:var(--text-secondary);">Details <span style="font-weight:400;font-size:0.8rem;">(optionnel)</span></label>
+          <textarea [(ngModel)]="reportForm.description" rows="3" placeholder="Decrivez le probleme..." style="width:100%;padding:0.75rem;border-radius:var(--radius-md);border:1.5px solid var(--border-color);background:var(--bg-secondary);color:var(--text-primary);resize:none;box-sizing:border-box;"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer" style="display:flex;justify-content:flex-end;gap:0.75rem;">
+        <button (click)="closeReportModal()" style="padding:0.625rem 1.25rem;border-radius:var(--radius-md);border:1.5px solid var(--border-color);background:transparent;color:var(--text-secondary);cursor:pointer;">Annuler</button>
+        <button (click)="submitReport()" [disabled]="!reportForm.reason || isSubmittingReport" class="btn-report-submit">
+          <span *ngIf="isSubmittingReport">Envoi...</span>
+          <span *ngIf="!isSubmittingReport">Envoyer le signalement</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

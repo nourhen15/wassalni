@@ -1,0 +1,539 @@
+<div class="home-page" [class.scrolled]="scrolled">
+
+  <!-- ═══════════════════════════════════════════════════
+       HERO
+       ═══════════════════════════════════════════════════ -->
+  <section class="hero">
+    <div class="hero-bg"></div>
+    <div class="hero-overlay"></div>
+
+    <div class="hero-glow" aria-hidden="true">
+      <div class="glow-orb glow-orb-1"></div>
+      <div class="glow-orb glow-orb-2"></div>
+      <div class="glow-orb glow-orb-3"></div>
+    </div>
+
+    <div class="hero-particles" aria-hidden="true">
+      <span class="particle" *ngFor="let p of [1,2,3,4,5,6,7,8,9,10]"></span>
+    </div>
+
+    <div class="hero-content">
+      <div class="container">
+
+        <!-- Weather Widget -->
+        <div class="weather-widget" [ngClass]="weather?.condition" aria-label="Météo">
+
+          <ng-container *ngIf="weatherLoading">
+            <div class="weather-skeleton">
+              <div class="ws-icon"></div>
+              <div class="ws-lines">
+                <div class="ws-line ws-line-1"></div>
+                <div class="ws-line ws-line-2"></div>
+              </div>
+            </div>
+          </ng-container>
+
+          <ng-container *ngIf="!weatherLoading && weather">
+            <div class="weather-inner">
+              <div class="weather-primary">
+                <div class="weather-emoji" [title]="weather.description">
+                  {{ getWeatherIcon(weather.condition) }}
+                </div>
+                <div class="weather-temp-block">
+                  <span class="weather-temp">{{ weather.temp }}°</span>
+                  <span class="weather-unit">C</span>
+                </div>
+              </div>
+              <div class="weather-info">
+                <div class="weather-city">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="10" height="10">
+                    <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/>
+                    <circle cx="12" cy="9" r="2.5"/>
+                  </svg>
+                  {{ weather.city }}
+                </div>
+                <div class="weather-desc">{{ weather.description }}</div>
+                <div class="weather-meta">
+                  <span class="wm-item">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="9" height="9">
+                      <path d="M12 2a7 7 0 017 7c0 5-7 13-7 13S5 14 5 9a7 7 0 017-7z"/>
+                      <circle cx="12" cy="9" r="3"/>
+                    </svg>
+                    {{ weather.humidity }}%
+                  </span>
+                  <span class="wm-dot"></span>
+                  <span class="wm-item">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="9" height="9">
+                      <path d="M9.59 4.59A2 2 0 1111 8H2m10.59 11.41A2 2 0 1014 16H2m15.73-8.27A2.5 2.5 0 1119.5 12H2"/>
+                    </svg>
+                    {{ weather.wind_speed }} km/h
+                  </span>
+                  <span class="wm-dot"></span>
+                  <span class="wm-item">Ressenti {{ weather.feels_like }}°</span>
+                </div>
+              </div>
+            </div>
+            <div class="weather-tip">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                   width="11" height="11" style="flex-shrink:0">
+                <path d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/>
+              </svg>
+              {{ getTravelTip(weather.condition) }}
+            </div>
+          </ng-container>
+
+          <ng-container *ngIf="!weatherLoading && weatherError && !weather">
+            <div class="weather-error" (click)="loadWeather()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
+                <path d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+              </svg>
+              Actualiser la météo
+            </div>
+          </ng-container>
+        </div>
+
+        <!-- Eyebrow -->
+        <div class="hero-eyebrow">
+          <span class="eyebrow-line"></span>
+          <span class="eyebrow-pulse"></span>
+          <span>{{ 'Premium Bus Travel · Tunisia' | translate }}</span>
+          <span class="eyebrow-line r"></span>
+        </div>
+
+        <!-- Title -->
+        <h1 class="hero-title">
+          {{ 'Discover Your Next' | translate }}<br>
+          <span class="highlight">{{ 'Adventure' | translate }}</span>
+        </h1>
+
+        <p class="hero-subtitle">
+          {{ 'Book comfortable, affordable bus tickets to your favorite destinations. Travel with ease and reliability.' | translate }}
+        </p>
+
+        <!-- Search Card -->
+        <div class="search-card">
+          <div class="search-tabs">
+            <span class="s-tab"
+                  [class.active]="searchForm.tripType === 'one-way'"
+                  (click)="searchForm.tripType = 'one-way'">
+              {{ 'One Way' | translate }}
+            </span>
+            <span class="s-tab"
+                  [class.active]="searchForm.tripType === 'round-trip'"
+                  (click)="searchForm.tripType = 'round-trip'">
+              {{ 'Round Trip' | translate }}
+            </span>
+          </div>
+
+          <div class="search-fields">
+            <div class="sf-group">
+              <label class="sf-label">{{ 'From' | translate }}</label>
+              <div class="sf-input-wrap">
+                <svg class="sf-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                  <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/>
+                  <circle cx="12" cy="9" r="2.5"/>
+                </svg>
+                <input class="sf-input" type="text"
+                       [placeholder]="'Departure city' | translate"
+                       [(ngModel)]="searchForm.from" name="from"/>
+              </div>
+            </div>
+
+            <button class="swap-btn" type="button"
+                    (click)="searchForm.from = searchForm.to; searchForm.to = ''"
+                    [title]="'Swap' | translate">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
+                <path d="M7 16V4m0 0L3 8m4-4l4 4M17 8v12m0 0l4-4m-4 4l-4-4"/>
+              </svg>
+            </button>
+
+            <div class="sf-group">
+              <label class="sf-label">{{ 'To' | translate }}</label>
+              <div class="sf-input-wrap">
+                <svg class="sf-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                  <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/>
+                  <circle cx="12" cy="9" r="2.5"/>
+                </svg>
+                <input class="sf-input" type="text"
+                       [placeholder]="'Destination city' | translate"
+                       [(ngModel)]="searchForm.to" name="to"/>
+              </div>
+            </div>
+
+            <div class="sf-group">
+              <label class="sf-label">{{ 'Date' | translate }}</label>
+              <div class="sf-input-wrap">
+                <svg class="sf-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                  <rect x="3" y="4" width="18" height="18" rx="2"/>
+                  <path d="M16 2v4M8 2v4M3 10h18"/>
+                </svg>
+                <input class="sf-input" type="date"
+                       [(ngModel)]="searchForm.date" name="date"/>
+              </div>
+            </div>
+
+            <button class="search-btn" type="button"
+                    (click)="onSearch()" [class.loading]="isSearching">
+              <ng-container *ngIf="!isSearching">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="15" height="15">
+                  <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+                </svg>
+                {{ 'Search' | translate }}
+              </ng-container>
+              <span class="spinner" *ngIf="isSearching"></span>
+            </button>
+          </div>
+
+          <div class="quick-links">
+            <span class="ql-label">{{ 'Popular:' | translate }}</span>
+            <button class="ql-btn" type="button"
+                    (click)="searchForm.from='Tunis'; searchForm.to='Sfax'; onSearch()">
+              Tunis → Sfax
+            </button>
+            <button class="ql-btn" type="button"
+                    (click)="searchForm.from='Sousse'; searchForm.to='Nabeul'; onSearch()">
+              Sousse → Nabeul
+            </button>
+            <button class="ql-btn" type="button"
+                    (click)="searchForm.from='Tunis'; searchForm.to='Monastir'; onSearch()">
+              Tunis → Monastir
+            </button>
+          </div>
+        </div>
+
+        <!-- Trust row -->
+        <div class="trust-row">
+          <div class="trust-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="15" height="15">
+              <path d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+            </svg>
+            <span>{{ 'Secure Payments' | translate }}</span>
+          </div>
+          <span class="trust-sep">·</span>
+          <div class="trust-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="15" height="15">
+              <path d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"/>
+            </svg>
+            <span>{{ 'Free Cancellation' | translate }}</span>
+          </div>
+          <span class="trust-sep">·</span>
+          <div class="trust-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="15" height="15">
+              <path d="M13 10V3L4 14h7v7l9-11h-7z"/>
+            </svg>
+            <span>{{ 'Instant e-Ticket' | translate }}</span>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="scroll-hint" aria-hidden="true">
+        <span class="scroll-label">{{ 'Scroll' | translate }}</span>
+        <div class="scroll-track"></div>
+      </div>
+    </div>
+
+    <!-- Scroll hint -->
+    <div class="scroll-hint" aria-hidden="true">
+      <span class="scroll-label">Scroll</span>
+      <div class="scroll-track"></div>
+    </div>
+  </section>
+
+
+  <!-- ═══════════════════════════════════════════════════
+       QUICK POPULAR ROUTES
+       ═══════════════════════════════════════════════════ -->
+  <section class="section quick-routes">
+    <div class="container">
+      <div class="quick-header reveal">
+        <div>
+          <div class="section-eyebrow">{{ 'Trending Now' | translate }}</div>
+          <h3 class="section-title-sm">{{ 'Popular Destinations' | translate }}</h3>
+        </div>
+      </div>
+      <div class="quick-routes-grid" *ngIf="popularRoutes.length > 0">
+        <button class="quick-route-btn reveal"
+                *ngFor="let route of popularRoutes; let i = index"
+                [style.transition-delay]="(i * 0.05) + 's'"
+                (click)="selectPopularRoute(route)" type="button">
+          <div class="qrb-route">
+            <span class="qrb-city">{{ route.from }}</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14">
+              <path d="M5 12h14M12 5l7 7-7 7"/>
+            </svg>
+            <span class="qrb-city">{{ route.to }}</span>
+          </div>
+          <span class="qrb-trips">{{ route.trips }} {{ 'trips' | translate }}</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ═══════════════════════════════════════════════════
+       POPULAR ROUTES
+       ═══════════════════════════════════════════════════ -->
+  <section class="section routes-section" id="routes-section">
+    <div class="container">
+
+      <div class="routes-header reveal">
+        <div>
+          <div class="section-eyebrow">{{ 'Popular Routes' | translate }}</div>
+          <h2 class="section-title">{{ 'Find Your' | translate }} <em>{{ 'Perfect Trip' | translate }}</em></h2>
+          <p class="section-sub">{{ 'Live schedules · Real-time seat availability' | translate }}</p>
+        </div>
+        <a routerLink="/book-ticket" class="view-all-link">
+          {{ 'View all routes' | translate }}
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14">
+            <path d="M5 12h14M12 5l7 7-7 7"/>
+          </svg>
+        </a>
+      </div>
+
+      <div class="empty-routes reveal" *ngIf="filteredSchedules.length === 0">
+        <svg viewBox="0 0 64 64" fill="none" width="48" height="48" style="color:#a78bfa">
+          <circle cx="32" cy="32" r="28" stroke="currentColor" stroke-width="1.5" stroke-dasharray="5 3" opacity=".4"/>
+          <path d="M20 32h24M32 20l12 12-12 12" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".5"/>
+        </svg>
+        <p>{{ 'No trips found for your search.' | translate }}<br>{{ 'Try different cities or dates.' | translate }}</p>
+        <button class="btn-reset-search"
+                (click)="searchForm={from:'',to:'',date:'',tripType:'one-way'}; loadSchedules()">
+          {{ 'Reset search' | translate }}
+        </button>
+      </div>
+
+      <div class="routes-grid" *ngIf="filteredSchedules.length > 0">
+        <div class="route-ticket reveal"
+             *ngFor="let s of filteredSchedules; let i = index"
+             [style.transition-delay]="(i * 0.07) + 's'">
+
+          <div class="ticket-top-meta">
+            <div class="ticket-badges" *ngIf="s.badges && s.badges.length > 0">
+              <span class="badge" *ngFor="let badge of s.badges" [ngClass]="getBadgeClass(badge)">
+                {{ badge }}
+              </span>
+            </div>
+            <div class="ai-insight-row">
+              <div class="ai-score-chip">
+                <svg viewBox="0 0 24 24" fill="currentColor" width="11" height="11">
+                  <path d="M12 2l2.09 6.26L20 10l-5.91 1.74L12 18l-2.09-6.26L4 10l5.91-1.74z"/>
+                </svg>
+                <span class="ai-chip-label">{{ 'AI Score' | translate }}</span>
+                <div class="ai-bar-wrap">
+                  <div class="ai-bar-fill" [style.width.%]="+(s.score! * 100).toFixed(0)"></div>
+                </div>
+                <span class="ai-score-num">{{ (s.score! * 100).toFixed(0) }}%</span>
+              </div>
+              <div class="punctuality-chip punctuality-{{ s.reliabilityColor }}"
+                   *ngIf="s.reliabilityLabel" [title]="s.reliabilityTip || ''">
+                <span class="punc-dot"></span>
+                <span class="punc-label">{{ s.reliabilityLabel }}</span>
+                <span class="punc-pct">{{ (s.onTimeProbability! * 100).toFixed(0) }}%</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="ticket-route-bar">
+            <div class="ticket-city-block">
+              <span class="city-code">{{ (s.route?.departureCity || 'N/A') | slice:0:3 | uppercase }}</span>
+              <span class="city-name">{{ s.route?.departureCity || 'N/A' }}</span>
+            </div>
+            <div class="route-arrow-track">
+              <div class="rat-line-wrap">
+                <div class="rat-line"></div>
+                <svg class="rat-bus" viewBox="0 0 24 24" fill="currentColor" width="18" height="18">
+                  <path d="M4 16c0 .88.39 1.67 1 2.22V20a1 1 0 002 0v-1h10v1a1 1 0 002 0v-1.78A2.98 2.98 0 0020 16V6c0-3.5-3.58-4-8-4S4 2.5 4 6zm3.5 1a1.5 1.5 0 110-3 1.5 1.5 0 010 3zm9 0a1.5 1.5 0 110-3 1.5 1.5 0 010 3zM6 6h12v4H6z"/>
+                </svg>
+                <div class="rat-line"></div>
+              </div>
+              <span class="duration-tag">{{ getDuration(s.departureTime, s.arrivalTime) }}</span>
+            </div>
+            <div class="ticket-city-block right">
+              <span class="city-code">{{ (s.route?.arrivalCity || 'N/A') | slice:0:3 | uppercase }}</span>
+              <span class="city-name">{{ s.route?.arrivalCity || 'N/A' }}</span>
+            </div>
+          </div>
+
+          <div class="ticket-meta-row">
+            <div class="tm-pair">
+              <span class="tm-label">{{ 'Departs' | translate }}</span>
+              <span class="tm-value">{{ formatTime(s.departureTime) }}</span>
+            </div>
+            <div class="tm-pair">
+              <span class="tm-label">{{ 'Arrives' | translate }}</span>
+              <span class="tm-value">{{ formatTime(s.arrivalTime) }}</span>
+            </div>
+            <div class="tm-pair">
+              <span class="tm-label">{{ 'Bus' | translate }}</span>
+              <span class="tm-value">{{ s.bus?.plateNumber || 'N/A' }}</span>
+            </div>
+          </div>
+
+          <div class="ticket-date-row">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="12" height="12">
+              <rect x="3" y="4" width="18" height="18" rx="2"/>
+              <path d="M16 2v4M8 2v4M3 10h18"/>
+            </svg>
+            {{ formatDate(s.departureTime) }}
+          </div>
+
+          <div class="ticket-avail">
+            <div class="avail-bar">
+              <div class="avail-fill"
+                   [class.low]="s.availableSeats > 0 && s.availableSeats <= 5"
+                   [class.critical]="s.availableSeats === 0"
+                   [style.width.%]="getAvailabilityPct(s)"></div>
+            </div>
+            <span class="avail-label"
+                  [class.low]="s.availableSeats > 0 && s.availableSeats <= 5"
+                  [class.critical]="s.availableSeats === 0">
+              {{ s.availableSeats === 0 ? ('Sold out' | translate) : s.availableSeats <= 5 ? ('Only' | translate) + ' ' + s.availableSeats + ' ' + ('left!' | translate) : s.availableSeats + ' ' + ('seats' | translate) }}
+            </span>
+          </div>
+
+          <div class="ticket-footer">
+            <div class="ticket-price">
+              <span class="price-num">{{ s.price }}</span>
+              <span class="price-cur">TND</span>
+              <span class="price-unit">{{ '/ seat' | translate }}</span>
+            </div>
+            <button class="ticket-book-btn"
+                    [class.sold-out]="s.availableSeats === 0"
+                    [disabled]="s.availableSeats === 0"
+                    (click)="onBookRoute(s)">
+              <svg *ngIf="s.availableSeats > 0" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                   stroke-width="2.5" width="13" height="13">
+                <path d="M5 12h14M12 5l7 7-7 7"/>
+              </svg>
+              {{ s.availableSeats === 0 ? ('Sold Out' | translate) : ('Book Now' | translate) }}
+            </button>
+          </div>
+
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+
+  <!-- ═══════════════════════════════════════════════════
+       BENEFITS
+       ═══════════════════════════════════════════════════ -->
+  <section class="section benefits-section">
+    <div class="container">
+      <div class="benefits-layout">
+        <div class="reveal">
+          <div class="section-eyebrow">{{ 'Why Choose Us' | translate }}</div>
+          <h2 class="benefits-lead-title">
+            {{ 'Travel that' | translate }}<br><em>{{ 'works for you.' | translate }}</em>
+          </h2>
+          <p class="benefits-lead-desc">
+            {{ "We've redesigned every step of the bus-booking experience — from the first search to the final stop — so you can focus entirely on the journey." | translate }}
+          </p>
+          <a routerLink="/book-ticket" class="benefits-cta">
+            {{ 'Start booking' | translate }}
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="14" height="14">
+              <path d="M5 12h14M12 5l7 7-7 7"/>
+            </svg>
+          </a>
+        </div>
+        <div class="benefits-cards-grid">
+          <div class="benefit-card reveal"
+               *ngFor="let b of benefits; let i = index"
+               [style.transition-delay]="(i * 0.1) + 's'">
+            <div class="bc-icon">
+              <svg *ngIf="b.icon === 'shield'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="22" height="22">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+              </svg>
+              <svg *ngIf="b.icon === 'clock'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="22" height="22">
+                <circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>
+              </svg>
+              <svg *ngIf="b.icon === 'ticket'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="22" height="22">
+                <path d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z"/>
+              </svg>
+              <svg *ngIf="b.icon === 'headset'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="22" height="22">
+                <path d="M3 18v-6a9 9 0 0118 0v6"/>
+                <path d="M21 19a2 2 0 01-2 2h-1a2 2 0 01-2-2v-3a2 2 0 012-2h3zM3 19a2 2 0 002 2h1a2 2 0 002-2v-3a2 2 0 00-2-2H3z"/>
+              </svg>
+            </div>
+            <h3 class="bc-title">{{ b.title | translate }}</h3>
+            <p class="bc-desc">{{ b.description | translate }}</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ═══════════════════════════════════════════════════
+       STATS
+       ═══════════════════════════════════════════════════ -->
+  <section class="section stats-section">
+    <div class="container">
+      <div class="stats-banner reveal">
+        <div class="stats-lead">
+          <h2>{{ 'Numbers that' | translate }} <span>{{ 'speak' | translate }}</span> {{ 'for themselves' | translate }}</h2>
+          <p>{{ 'Trusted by hundreds of thousands of travelers every month across Tunisia.' | translate }}</p>
+        </div>
+        <div class="stats-grid">
+          <div class="stat-card" *ngFor="let stat of stats">
+            <div class="stat-value"><span>{{ stat.value }}</span></div>
+            <div class="stat-label">{{ stat.label | translate }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ═══════════════════════════════════════════════════
+       CTA
+       ═══════════════════════════════════════════════════ -->
+  <section class="section cta-section">
+    <div class="container">
+      <div class="cta-card reveal">
+        <div>
+          <div class="cta-badge">
+            <span class="cta-badge-dot"></span>
+            {{ 'Ready to travel?' | translate }}
+          </div>
+          <h2 class="cta-title">
+            {{ 'Your next destination' | translate }}<br>
+            {{ 'is' | translate }} <em>{{ 'one click away.' | translate }}</em>
+          </h2>
+          <p class="cta-text">
+            {{ 'Join 500,000+ satisfied travelers. Experience the easiest way to travel across Tunisia — safe, punctual, and effortless.' | translate }}
+          </p>
+          <div class="cta-actions">
+            <a routerLink="/book-ticket" class="cta-btn primary">
+              {{ 'Book Your Seat' | translate }}
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="15" height="15">
+                <path d="M5 12h14M12 5l7 7-7 7"/>
+              </svg>
+            </a>
+            <a routerLink="/booking/my-bookings" class="cta-btn ghost">
+              {{ 'My Bookings' | translate }}
+            </a>
+          </div>
+        </div>
+        <div class="cta-deco" aria-hidden="true">
+          <div class="cta-bus-wrap">
+            <svg viewBox="0 0 64 64" fill="none" width="72" height="72">
+              <rect x="4" y="12" width="56" height="38" rx="7" fill="#6366f1" opacity=".08"/>
+              <rect x="4" y="12" width="56" height="38" rx="7" stroke="#6366f1" stroke-width="1.5" opacity=".25"/>
+              <rect x="10" y="20" width="16" height="10" rx="3" fill="#6366f1" opacity=".15"/>
+              <rect x="30" y="20" width="16" height="10" rx="3" fill="#6366f1" opacity=".15"/>
+              <rect x="50" y="20" width="8" height="10" rx="2" fill="#6366f1" opacity=".1"/>
+              <circle cx="16" cy="54" r="7" fill="#6366f1" opacity=".12"/>
+              <circle cx="16" cy="54" r="4" stroke="#6366f1" stroke-width="1.5" opacity=".25"/>
+              <circle cx="48" cy="54" r="7" fill="#6366f1" opacity=".12"/>
+              <circle cx="48" cy="54" r="4" stroke="#6366f1" stroke-width="1.5" opacity=".25"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</div>

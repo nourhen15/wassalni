@@ -1,0 +1,75 @@
+<!-- src/app/frontoffice/diagnostic/pages/diagnostic-add/diagnostic-add.component.html -->
+<div class="diagnostic-add-page">
+  <div class="container">
+
+    <div class="page-header">
+      <button class="btn-back" (click)="onCancel()">← Back</button>
+      <h1>New Bus Diagnostic</h1>
+      <p>Report the current condition of your bus</p>
+    </div>
+
+    <div *ngIf="submissionError" class="alert alert-error">{{ submissionError }}</div>
+    <div *ngIf="submissionMessage" class="alert alert-success">{{ submissionMessage }}</div>
+
+    <form (ngSubmit)="onSubmit()">
+
+      <div class="form-group">
+        <label for="busId">Bus ID (UUID) <span class="required">*</span></label>
+        <input type="text" id="busId" class="form-control"
+               [(ngModel)]="form.busId" name="busId"
+               placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" required>
+        <small class="form-hint">UUID of the bus you are driving.</small>
+      </div>
+
+      <div class="form-group">
+        <label for="kilometrage">Mileage (km) <span class="required">*</span></label>
+        <input type="number" id="kilometrage" class="form-control"
+               [(ngModel)]="form.kilometrage" name="kilometrage" required min="0">
+      </div>
+
+      <hr class="section-divider">
+      <h3>Vehicle Conditions</h3>
+
+      <div class="form-group">
+        <label for="etatMoteur">Engine Condition <span class="required">*</span></label>
+        <select id="etatMoteur" class="form-control"
+                [(ngModel)]="form.etatMoteur" name="etatMoteur">
+          <option *ngFor="let opt of moteurOptions" [value]="opt.value">{{ opt.label }}</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="etatPneu">Tire Condition <span class="required">*</span></label>
+        <select id="etatPneu" class="form-control"
+                [(ngModel)]="form.etatPneu" name="etatPneu">
+          <option *ngFor="let opt of pneuOptions" [value]="opt.value">{{ opt.label }}</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="niveauHuile">Oil Level <span class="required">*</span></label>
+        <select id="niveauHuile" class="form-control"
+                [(ngModel)]="form.niveauHuile" name="niveauHuile">
+          <option *ngFor="let opt of huileOptions" [value]="opt.value">{{ opt.label }}</option>
+        </select>
+      </div>
+
+      <hr class="section-divider">
+
+      <div class="form-group">
+        <label for="remarque">Remarks / Observations</label>
+        <textarea id="remarque" class="form-control"
+                  [(ngModel)]="form.remarque" name="remarque"
+                  rows="4" placeholder="Any additional observations..."></textarea>
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" class="btn-primary" [disabled]="isSubmitting">
+          {{ isSubmitting ? 'Submitting...' : 'Submit Diagnostic' }}
+        </button>
+        <button type="button" class="btn-secondary" (click)="onCancel()">Cancel</button>
+      </div>
+
+    </form>
+  </div>
+</div>

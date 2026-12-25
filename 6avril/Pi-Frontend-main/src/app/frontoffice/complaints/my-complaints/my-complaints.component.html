@@ -1,0 +1,127 @@
+<div class="my-complaints-page">
+  <div class="container">
+
+    <!-- Header -->
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">My Complaints</h1>
+        <p class="page-subtitle">Track the status of your submitted complaints</p>
+      </div>
+      <button class="refresh-btn" (click)="load()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M23 4v6h-6"/>
+          <path d="M1 20v-6h6"/>
+          <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
+        </svg>
+        Refresh
+      </button>
+    </div>
+
+    <!-- Loading -->
+    <div *ngIf="isLoading" class="loading-state">
+      <div class="spinner"></div>
+      <p>Loading your complaints...</p>
+    </div>
+
+    <!-- Error -->
+    <div *ngIf="errorMessage" class="error-alert">{{ errorMessage }}</div>
+
+    <!-- Empty -->
+    <div *ngIf="!isLoading && reclamations.length === 0 && !errorMessage" class="empty-state">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+      </svg>
+      <h3>No complaints yet</h3>
+      <p>You haven't submitted any complaints. Go to the complaints page to report an issue.</p>
+    </div>
+
+    <!-- Liste -->
+    <div class="complaints-list" *ngIf="!isLoading && reclamations.length > 0">
+      <div class="complaint-card" *ngFor="let r of reclamations">
+
+        <div class="card-header">
+          <div class="card-title-group">
+            <h3 class="card-title">{{ r.title || r.type }}</h3>
+            <span class="type-badge">{{ r.type?.replace('_', ' ') }}</span>
+          </div>
+          <span class="status-badge" [ngClass]="getStatusClass(r.status)">
+            {{ getStatusLabel(r.status) }}
+          </span>
+        </div>
+
+        <p class="card-description">{{ r.description }}</p>
+
+        <div class="card-meta">
+          <span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+              <line x1="16" y1="2" x2="16" y2="6"/>
+              <line x1="8" y1="2" x2="8" y2="6"/>
+              <line x1="3" y1="10" x2="21" y2="10"/>
+            </svg>
+            {{ formatDate(r.createdAt) }}
+          </span>
+          <span *ngIf="r.priority">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+            </svg>
+            {{ r.priority }}
+          </span>
+        </div>
+
+        <div class="card-footer">
+          <button class="detail-btn" (click)="openDetail(r)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+              <circle cx="12" cy="12" r="3"/>
+            </svg>
+            View Details & Responses
+          </button>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Modal détail -->
+<div class="modal-overlay" *ngIf="showModal" (click)="closeModal()">
+  <div class="modal-container" (click)="$event.stopPropagation()">
+
+    <div class="modal-header">
+      <h3>{{ selectedReclamation?.title || 'Complaint Details' }}</h3>
+      <span class="status-badge" [ngClass]="getStatusClass(selectedReclamation?.status)">
+        {{ getStatusLabel(selectedReclamation?.status) }}
+      </span>
+      <button class="modal-close" (click)="closeModal()">✕</button>
+    </div>
+
+    <div class="modal-body">
+      <div class="detail-grid">
+        <div class="detail-item">
+          <span class="detail-key">Type</span>
+          <span class="detail-value">{{ selectedReclamation?.type?.replace('_', ' ') }}</span>
+        </div>
+        <div class="detail-item">
+          <span class="detail-key">Priority</span>
+          <span class="detail-value">{{ selectedReclamation?.priority }}</span>
+        </div>
+        <div class="detail-item">
+          <span class="detail-key">Date</span>
+          <span class="detail-value">{{ formatDate(selectedReclamation?.createdAt) }}</span>
+        </div>
+        <div class="detail-item" *ngIf="selectedReclamation?.bookingId">
+          <span class="detail-key">Booking ID</span>
+          <code class="detail-value">{{ selectedReclamation?.bookingId }}</code>
+        </div>
+      </div>
+
+      <div class="detail-description">
+        <span class="detail-key">Description</span>
+        <p>{{ selectedReclamation?.description }}</p>
+      </div>
+    </div>
+
+  </div>
+</div>

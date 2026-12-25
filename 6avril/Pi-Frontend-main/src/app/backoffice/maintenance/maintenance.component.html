@@ -1,0 +1,333 @@
+<div class="fleet-page">
+
+  <!-- Toolbar -->
+  <div class="toolbar">
+    <div class="toolbar-header">
+      <h2>Maintenance Schedule</h2>
+      <p class="text-muted">Track and manage bus maintenance tasks</p>
+    </div>
+    <div class="toolbar-actions">
+      <div class="search-box">
+        <svg class="search-icon" viewBox="0 0 24 24" fill="none"
+             stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8"/>
+          <path d="M21 21l-4.35-4.35"/>
+        </svg>
+        <input type="text" class="search-input"
+               placeholder="Search maintenances..."
+               [(ngModel)]="searchQuery"
+               (input)="filterMaintenances()">
+      </div>
+      <button class="btn-primary btn-filter" (click)="load()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M23 4v6h-6"/>
+          <path d="M1 20v-6h6"/>
+          <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10
+                   M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
+        </svg>
+        Refresh
+      </button>
+      <button class="btn-primary" (click)="openCreateModal()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="12" y1="5" x2="12" y2="19"/>
+          <line x1="5" y1="12" x2="19" y2="12"/>
+        </svg>
+        New Task
+      </button>
+    </div>
+  </div>
+
+  <!-- Error -->
+  <div *ngIf="errorMessage" class="error-alert">
+    {{ errorMessage }}
+    <button (click)="errorMessage = ''">×</button>
+  </div>
+
+  <!-- Loading -->
+  <div *ngIf="isLoading" class="loading-state">
+    <div class="spinner"></div>
+    <p>Loading maintenances...</p>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats-row" *ngIf="!isLoading">
+    <div class="stat-card warning">
+      <span class="stat-number">{{ getByStatus('EN_ATTENTE').length }}</span>
+      <span class="stat-label">En Attente</span>
+    </div>
+    <div class="stat-card info">
+      <span class="stat-number">{{ getByStatus('EN_COURS').length }}</span>
+      <span class="stat-label">En Cours</span>
+    </div>
+    <div class="stat-card success">
+      <span class="stat-number">{{ getByStatus('TERMINE').length }}</span>
+      <span class="stat-label">Terminé</span>
+    </div>
+  </div>
+
+  <!-- Table -->
+  <div *ngIf="!isLoading" class="table-card">
+    <div class="table-responsive">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Bus ID</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Created</th>
+            <th>Started</th>
+            <th>Completed</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let m of filteredMaintenances">
+            <td>
+              <code class="font-semibold text-primary">
+                {{ m.busId }}
+                ...
+              </code>
+            </td>
+            <td>
+              <span class="priority" [class]="getTypeColor(m.type)">
+                {{ getTypeLabel(m.type) }}
+              </span>
+            </td>
+            <td class="description-cell">
+              {{ m.description | slice:0:50 }}
+              {{ m.description.length > 50 ? '...' : '' }}
+            </td>
+            <td>{{ formatDate(m.dateCreation) }}</td>
+            <td>{{ formatDate(m.dateDebut) }}</td>
+            <td>{{ formatDate(m.dateFin) }}</td>
+            <td>
+              <span class="badge" [class]="getStatusColor(m.statut)">
+                {{ getStatusLabel(m.statut) }}
+              </span>
+            </td>
+            <td class="actions">
+              <!-- Voir détail -->
+              <button class="action-icon" title="View"
+                      (click)="openDetail(m)">
+                <svg viewBox="0 0 24 24" fill="none"
+                     stroke="currentColor" stroke-width="2">
+                  <path d="M1 12s4-8 11-8 11 8 11 8
+                           -4 8-11 8-11-8-11-8z"/>
+                  <circle cx="12" cy="12" r="3"/>
+                </svg>
+              </button>
+              <!-- Start -->
+              <button class="action-icon" title="Start"
+                      [disabled]="m.statut !== 'EN_ATTENTE'"
+                      (click)="startMaintenance(m.id)">
+                <svg viewBox="0 0 24 24" fill="none"
+                     stroke="currentColor" stroke-width="2">
+                  <polygon points="5,3 19,12 5,21"/>
+                </svg>
+              </button>
+              <!-- Complete -->
+              <button class="action-icon success" title="Complete"
+                      [disabled]="m.statut !== 'EN_COURS'"
+                      (click)="completeMaintenance(m.id)">
+                <svg viewBox="0 0 24 24" fill="none"
+                     stroke="currentColor" stroke-width="2">
+                  <polyline points="20,6 9,17 4,12"/>
+                </svg>
+              </button>
+              <!-- Delete -->
+              <button class="action-icon delete" title="Delete"
+                      [disabled]="m.statut === 'EN_COURS'"
+                      (click)="deleteMaintenance(m.id)">
+                <svg viewBox="0 0 24 24" fill="none"
+                     stroke="currentColor" stroke-width="2">
+                  <polyline points="3,6 5,6 21,6"/>
+                  <path d="M19 6v14a2 2 0 0 1-2 2H7
+                           a2 2 0 0 1-2-2V6m3 0V4
+                           a2 2 0 0 1 2-2h4
+                           a2 2 0 0 1 2 2v2"/>
+                </svg>
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <!-- Empty -->
+      <div *ngIf="filteredMaintenances.length === 0 && !isLoading"
+           class="empty-state">
+        <svg viewBox="0 0 24 24" fill="none"
+             stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10"/>
+          <line x1="12" y1="8" x2="12" y2="12"/>
+          <line x1="12" y1="16" x2="12.01" y2="16"/>
+        </svg>
+        <h3>No maintenances found</h3>
+        <p>Click "New Task" to create the first maintenance.</p>
+      </div>
+    </div>
+
+    <div class="table-footer">
+      <span class="showing">
+        Showing {{ filteredMaintenances.length }}
+        of {{ maintenances.length }} maintenances
+      </span>
+    </div>
+  </div>
+
+</div>
+
+<!-- ═══════════════════ MODAL CRÉATION ═══════════════════ -->
+<div class="modal-overlay" *ngIf="showCreateModal"
+     (click)="closeCreateModal()">
+  <div class="modal-container" (click)="$event.stopPropagation()">
+
+    <div class="modal-header">
+      <h3>New Maintenance Task</h3>
+      <button class="modal-close" (click)="closeCreateModal()">
+        <svg viewBox="0 0 24 24" fill="none"
+             stroke="currentColor" stroke-width="2">
+          <line x1="18" y1="6" x2="6" y2="18"/>
+          <line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+      </button>
+    </div>
+
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">
+          Bus ID <span class="required">*</span>
+        </label>
+        <input type="text" class="form-input"
+               [(ngModel)]="createForm.busId"
+               placeholder="UUID du bus">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Diagnostic ID</label>
+        <input type="text" class="form-input"
+               [(ngModel)]="createForm.diagnosticId"
+               placeholder="UUID du diagnostic (optionnel)">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Type <span class="required">*</span></label>
+        <select class="form-input" [(ngModel)]="createForm.type">
+          <option *ngFor="let opt of typeOptions"
+                  [value]="opt.value">
+            {{ opt.label }}
+          </option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">
+          Description <span class="required">*</span>
+        </label>
+        <textarea class="form-input" rows="3"
+                  [(ngModel)]="createForm.description"
+                  placeholder="Describe the maintenance task...">
+        </textarea>
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn-primary" (click)="submitCreate()"
+                [disabled]="isCreating ||
+                            !createForm.busId ||
+                            !createForm.description">
+          {{ isCreating ? 'Creating...' : 'Create Task' }}
+        </button>
+        <button class="btn-filter" (click)="closeCreateModal()">
+          Cancel
+        </button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ═══════════════════ MODAL DÉTAIL ═══════════════════ -->
+<div class="modal-overlay" *ngIf="showDetailModal"
+     (click)="closeDetail()">
+  <div class="modal-container" (click)="$event.stopPropagation()">
+
+    <div class="modal-header">
+      <h3>Maintenance Details</h3>
+      <span class="badge" [class]="getStatusColor(selectedMaintenance?.statut!)">
+        {{ getStatusLabel(selectedMaintenance?.statut!) }}
+      </span>
+      <button class="modal-close" (click)="closeDetail()">
+        <svg viewBox="0 0 24 24" fill="none"
+             stroke="currentColor" stroke-width="2">
+          <line x1="18" y1="6" x2="6" y2="18"/>
+          <line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+      </button>
+    </div>
+
+    <div class="modal-body">
+      <div class="detail-grid">
+        <div class="detail-item">
+          <span class="detail-key">Bus ID</span>
+          <code class="detail-value">
+            {{ selectedMaintenance?.busId }}
+          </code>
+        </div>
+        <div class="detail-item">
+          <span class="detail-key">Type</span>
+          <span class="detail-value">
+            {{ getTypeLabel(selectedMaintenance?.type!) }}
+          </span>
+        </div>
+        <div class="detail-item">
+          <span class="detail-key">Created</span>
+          <span class="detail-value">
+            {{ formatDate(selectedMaintenance?.dateCreation) }}
+          </span>
+        </div>
+        <div class="detail-item">
+          <span class="detail-key">Started</span>
+          <span class="detail-value">
+            {{ formatDate(selectedMaintenance?.dateDebut) }}
+          </span>
+        </div>
+        <div class="detail-item">
+          <span class="detail-key">Completed</span>
+          <span class="detail-value">
+            {{ formatDate(selectedMaintenance?.dateFin) }}
+          </span>
+        </div>
+        <div class="detail-item"
+             *ngIf="selectedMaintenance?.diagnosticId">
+          <span class="detail-key">Diagnostic ID</span>
+          <code class="detail-value">
+            {{ selectedMaintenance?.diagnosticId }}
+          </code>
+        </div>
+      </div>
+
+      <div class="detail-description">
+        <span class="detail-key">Description</span>
+        <p>{{ selectedMaintenance?.description }}</p>
+      </div>
+
+      <!-- Actions dans le modal -->
+      <div class="modal-actions"
+           *ngIf="selectedMaintenance?.statut !== 'TERMINE'">
+        <button class="btn-primary"
+                *ngIf="selectedMaintenance?.statut === 'EN_ATTENTE'"
+                (click)="startMaintenance(selectedMaintenance!.id);
+                         closeDetail()">
+          ▶ Start Maintenance
+        </button>
+        <button class="btn-primary"
+                *ngIf="selectedMaintenance?.statut === 'EN_COURS'"
+                (click)="completeMaintenance(selectedMaintenance!.id);
+                         closeDetail()">
+          ✓ Mark as Complete
+        </button>
+      </div>
+    </div>
+
+  </div>
+</div>

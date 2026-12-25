@@ -1,0 +1,85 @@
+<div class="users-page">
+  <div class="header-section">
+    <h2 class="page-title">User Management</h2>
+    <p class="page-subtitle">Manage registered users and their access permissions.</p>
+  </div>
+
+  <!-- Messages -->
+  <div class="success-message" *ngIf="successMessage">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <polyline points="20 6 9 17 4 12"></polyline>
+    </svg>
+    {{ successMessage }}
+  </div>
+  <div class="error-message" *ngIf="errorMessage">
+    {{ errorMessage }}
+  </div>
+
+  <div class="users-card">
+    <div class="table-container" [class.loading]="isLoading">
+      <table class="users-table">
+        <thead>
+          <tr>
+            <th>User</th>
+            <th>Email</th>
+            <th>Role</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let user of users">
+            <td>
+              <div class="user-info">
+                <img [src]="getProfilePicUrl(user.profilePic)" alt="Profile" class="user-avatar">
+                <div class="user-details">
+                  <span class="username">{{ user.username }}</span>
+                  <span class="user-id">ID: {{ user.id.toString().substring(0, 8) }}</span>
+                </div>
+              </div>
+            </td>
+            <td>{{ user.email }}</td>
+            <td>
+              <span class="role-badge" [class.admin]="user.role === 'ADMIN'">
+                {{ user.role }}
+              </span>
+            </td>
+            <td>
+              <span class="status-badge" [class.blocked]="!user.enabled">
+                {{ user.enabled ? 'Active' : 'Blocked' }}
+              </span>
+            </td>
+            <td class="table-actions">
+              <button 
+                class="btn-view-pill" 
+                [routerLink]="['/admin/users', user.id]"
+              >
+                <i class="bi bi-person-lines-fill"></i>
+                <span>View</span>
+              </button>
+              <button 
+                class="btn-action" 
+                [class.btn-block]="user.enabled" 
+                [class.btn-unblock]="!user.enabled"
+                (click)="toggleBlock(user)"
+                [disabled]="isLoading"
+              >
+                {{ user.enabled ? 'Block' : 'Restore' }}
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <!-- Empty State -->
+      <div class="empty-state" *ngIf="!isLoading && users.length === 0">
+        <p>No users found.</p>
+      </div>
+
+      <!-- Loading Overlay -->
+      <div class="loader-overlay" *ngIf="isLoading">
+        <div class="loader"></div>
+      </div>
+    </div>
+  </div>
+</div>

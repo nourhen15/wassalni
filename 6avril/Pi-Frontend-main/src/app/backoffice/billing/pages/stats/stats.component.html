@@ -1,0 +1,171 @@
+<div class="stats-page">
+
+  <!-- Loading State -->
+  <div class="loading-state" *ngIf="loading">
+    <div class="spinner"></div>
+    <p>Loading payment analytics...</p>
+  </div>
+
+  <!-- Error State -->
+  <div class="error-state" *ngIf="error && !loading">
+    <p>{{ error }}</p>
+    <button class="retry-btn" (click)="loadStats()">Retry</button>
+  </div>
+
+  <ng-container *ngIf="stats && !loading">
+
+    <!-- Page Header -->
+    <div class="page-header">
+      <h2 class="page-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="18" y1="20" x2="18" y2="10"/>
+          <line x1="12" y1="20" x2="12" y2="4"/>
+          <line x1="6" y1="20" x2="6" y2="14"/>
+        </svg>
+        Payment Analytics
+      </h2>
+      <button class="refresh-btn" (click)="loadStats()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="23 4 23 10 17 10"/>
+          <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+        </svg>
+        Refresh
+      </button>
+    </div>
+
+    <!-- KPI Cards -->
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-icon bg-revenue">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+          </svg>
+        </div>
+        <div class="kpi-info">
+          <span class="kpi-label">Total Revenue</span>
+          <span class="kpi-value">{{ stats.totalRevenue | number:'1.2-2' }} TND</span>
+        </div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-icon bg-completed">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>
+          </svg>
+        </div>
+        <div class="kpi-info">
+          <span class="kpi-label">Completed</span>
+          <span class="kpi-value">{{ stats.completedPayments }}</span>
+        </div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-icon bg-fraud">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          </svg>
+        </div>
+        <div class="kpi-info">
+          <span class="kpi-label">Blocked by Fraud</span>
+          <span class="kpi-value">{{ stats.blockedByFraud }}</span>
+        </div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-icon bg-refunded">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>
+          </svg>
+        </div>
+        <div class="kpi-info">
+          <span class="kpi-label">Refunded</span>
+          <span class="kpi-value">{{ stats.refundedPayments }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Charts Row -->
+    <div class="charts-grid">
+
+      <!-- Revenue Chart -->
+      <div class="chart-card chart-wide">
+        <div class="chart-header">
+          <h3>Revenue — Last 7 Days</h3>
+        </div>
+        <div class="chart-body">
+          <canvas #revenueChart></canvas>
+        </div>
+      </div>
+
+      <!-- Status Chart -->
+      <div class="chart-card">
+        <div class="chart-header">
+          <h3>Payment Status</h3>
+        </div>
+        <div class="chart-body chart-body-sm">
+          <canvas #statusChart></canvas>
+        </div>
+      </div>
+
+      <!-- Risk Chart -->
+      <div class="chart-card">
+        <div class="chart-header">
+          <h3>Fraud Risk Distribution</h3>
+        </div>
+        <div class="chart-body chart-body-sm">
+          <canvas #riskChart></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Recent Transactions -->
+    <div class="table-card">
+      <div class="table-header">
+        <h3>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="22,12 18,12 15,21 9,3 6,12 2,12"/>
+          </svg>
+          Recent Transactions
+        </h3>
+        <span class="table-count">Last {{ stats.recentTransactions.length }} payments</span>
+      </div>
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Payment ID</th>
+              <th>Amount</th>
+              <th>Method</th>
+              <th>Status</th>
+              <th>Risk</th>
+              <th>Fraud Score</th>
+              <th>Date</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let tx of stats.recentTransactions">
+              <td class="id-cell">{{ tx.paymentId | slice:0:8 }}...</td>
+              <td class="amount-cell">{{ tx.amount | number:'1.2-2' }} {{ tx.currency }}</td>
+              <td>{{ tx.method }}</td>
+              <td><span class="badge" [ngClass]="getStatusClass(tx.status)">{{ tx.status }}</span></td>
+              <td><span class="risk-badge" [ngClass]="getRiskClass(tx.riskLevel)">{{ tx.riskLevel }}</span></td>
+              <td>{{ tx.fraudScore !== null ? (tx.fraudScore | number:'1.4-4') : '—' }}</td>
+              <td class="date-cell">{{ tx.createdAt | slice:0:16 }}</td>
+              <td>
+                <button *ngIf="tx.status === 'COMPLETED'" class="btn-icon" (click)="downloadReceipt(tx.paymentId)" title="Download Receipt" style="background: transparent; border: none; cursor: pointer; color: var(--primary-color);">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                    <polyline points="7 10 12 15 17 10"></polyline>
+                    <line x1="12" y1="15" x2="12" y2="3"></line>
+                  </svg>
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </ng-container>
+</div>

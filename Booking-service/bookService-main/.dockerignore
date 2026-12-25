@@ -1,0 +1,33 @@
+# Version control
+.git
+.gitignore
+
+# IDE files
+.idea
+*.iml
+*.xml.versionsBackup
+
+# Build output
+target/
+
+# Maven wrapper (on utilise l'image maven officielle)
+.mvn
+mvnw
+mvnw.cmd
+
+# Docker files (pas besoin de les copier dans l'image)
+Dockerfile
+docker-compose.yml
+.dockerignore
+
+# Logs
+*.log
+logs/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Env files (sécurité)
+.env
+*.env

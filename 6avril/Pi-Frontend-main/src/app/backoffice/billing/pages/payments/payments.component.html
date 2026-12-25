@@ -1,0 +1,120 @@
+<div class="admin-payments-container">
+
+  <div class="page-header">
+    <h1>Billing - Payments</h1>
+    <button class="btn-refresh" (click)="loadPayments()" [disabled]="loading">
+      {{ loading ? 'Loading...' : 'Refresh' }}
+    </button>
+  </div>
+
+  <!-- Loading -->
+  <div class="loading-indicator" *ngIf="loading">
+    <div class="spinner"></div>
+    <p>Loading payments...</p>
+  </div>
+
+  <!-- Error -->
+  <div class="error-message" *ngIf="!loading && error">
+    <p>{{ error }}</p>
+    <button (click)="loadPayments()">Retry</button>
+  </div>
+
+  <!-- Empty -->
+  <div class="empty-state" *ngIf="!loading && !error && payments.length === 0">
+    <p>No payments found.</p>
+  </div>
+
+  <!-- Table -->
+  <div class="table-container" *ngIf="!loading && !error && payments.length > 0">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Customer</th>
+          <th>Amount</th>
+          <th>Method</th>
+          <th>Provider</th>
+          <th>Status</th>
+          <th>Card</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let payment of payments">
+          <td>{{ formatDate(payment.createdAt) }}</td>
+          <td>
+            <div class="customer-info">
+              <span class="customer-name">{{ payment.userName }}</span>
+            </div>
+          </td>
+          <td class="amount-cell">{{ formatCurrency(payment.amount) }}</td>
+          <td>{{ payment.method }}</td>
+          <td>{{ payment.provider }}</td>
+          <td>
+            <span [class]="getStatusBadgeClass(payment.status)">
+              {{ payment.status }}
+            </span>
+          </td>
+          <td>{{ getPaymentMethodLabel(payment) }}</td>
+          <td class="actions-cell">
+            <button class="btn-details" (click)="showDetails(payment.id)">
+              Show Details
+            </button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Transactions Modal -->
+<div class="modal-overlay" *ngIf="showTransactionsModal" (click)="closeModal()">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h2>Payment Transactions</h2>
+      <button class="btn-close" (click)="closeModal()">&times;</button>
+    </div>
+    <div class="modal-body">
+      <!-- Loading -->
+      <div *ngIf="transactionsLoading" class="loading-indicator">
+        <div class="spinner"></div>
+        <p>Loading transactions...</p>
+      </div>
+
+      <!-- Error -->
+      <div *ngIf="!transactionsLoading && transactions.length === 0" class="empty-state">
+        <p>No transactions found for this payment.</p>
+      </div>
+
+      <!-- Transactions Table -->
+      <div *ngIf="!transactionsLoading && transactions.length > 0" class="table-container">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Type</th>
+              <th>Amount</th>
+              <th>Status</th>
+              <th>Reference</th>
+              <th>Description</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let tx of transactions">
+              <td>{{ formatDate(tx.timestamp) }}</td>
+              <td>{{ getTransactionTypeLabel(tx.type) }}</td>
+              <td class="amount-cell">{{ formatCurrency(tx.amount) }}</td>
+              <td>
+                <span [class]="getTransactionStatusBadgeClass(tx.status)">
+                  {{ tx.status }}
+                </span>
+              </td>
+              <td class="reference-cell">{{ tx.referenceCode }}</td>
+              <td class="description-cell">{{ tx.description }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>

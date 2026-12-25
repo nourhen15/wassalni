@@ -1,0 +1,47 @@
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 16px;
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.status-icon {
+  font-size: 14px;
+}
+
+/* Completed */
+.status-completed {
+  background: #d4edda;
+  color: #155724;
+}
+
+/* Processing/Pending */
+.status-processing,
+.status-initiated,
+.status-pending {
+  background: #fff3cd;
+  color: #856404;
+}
+
+/* Failed */
+.status-failed,
+.status-payment_failed {
+  background: #f8d7da;
+  color: #721c24;
+}
+
+/* Refunded */
+.status-refunded {
+  background: #e2e3e5;
+  color: #383d41;
+}
+
+/* Unavailable */
+.status-service_unavailable {
+  background: #f8d7da;
+  color: #721c24;
+}

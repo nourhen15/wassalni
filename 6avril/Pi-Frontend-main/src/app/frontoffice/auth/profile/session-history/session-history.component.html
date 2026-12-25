@@ -1,0 +1,54 @@
+<div class="session-history-container">
+  <div class="header">
+    <h3><i class="bi bi-shield-lock me-2"></i>Active Sessions</h3>
+    <p>Manage and logout of your active sessions on other browsers and devices.</p>
+  </div>
+
+  <div *ngIf="isLoading" class="loading-state">
+    <div class="spinner-border text-primary" role="status">
+      <span class="visually-hidden">Loading...</span>
+    </div>
+  </div>
+
+  <div *ngIf="errorMessage" class="alert alert-danger">
+    {{ errorMessage }}
+  </div>
+
+  <ng-container *ngIf="settings$ | async as settings">
+    <div *ngIf="!isLoading && sessions.length > 0" class="session-list">
+      <div *ngFor="let session of sessions" class="session-card" [class.inactive]="!session.active">
+        <div class="session-icon">
+          <i [class]="getDeviceIcon(session.device)"></i>
+        </div>
+        
+        <div class="session-info">
+          <div class="session-main">
+            <span class="session-name">
+              {{ session.browser }} on {{ session.device }}
+              <span *ngIf="isCurrentDevice(session)" class="badge badge-accent">Current Device</span>
+              <span *ngIf="!session.active" class="badge revoked-badge">Revoked</span>
+            </span>
+            <span class="session-time">{{ session.loginAt | date:settings.dateFormat }}</span>
+          </div>
+          
+          <div class="session-details">
+            <span><i class="bi bi-geo-alt me-1"></i>{{ session.location }}</span>
+            <span class="separator">•</span>
+            <span><i class="bi bi-info-circle me-1"></i>{{ session.ipAddress }}</span>
+          </div>
+        </div>
+
+        <div class="session-actions" *ngIf="session.active && !isCurrentDevice(session)">
+          <button class="btn-revoke" (click)="revokeSession(session)" title="Log out from this device">
+             Revoke
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div *ngIf="!isLoading && sessions.length === 0" class="empty-state">
+      <i class="bi bi-clock-history"></i>
+      <p>No recent login history found.</p>
+    </div>
+  </ng-container>
+</div>

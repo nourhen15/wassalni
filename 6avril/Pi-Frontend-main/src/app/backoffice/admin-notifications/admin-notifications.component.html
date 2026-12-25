@@ -1,0 +1,103 @@
+<div class="admin-notifications-container">
+
+  <div class="page-header">
+    <h1>Send Notification</h1>
+    <p class="subtitle">Compose and send notifications to users</p>
+  </div>
+
+  <div class="form-card">
+    <form [formGroup]="notificationForm" (ngSubmit)="onSubmit()">
+
+      <div class="form-group">
+        <label>Audience</label>
+        <div class="radio-group">
+          <label class="radio-label">
+            <input type="radio" formControlName="targetAllUsers" [value]="true">
+            All Users (Broadcast)
+          </label>
+          <label class="radio-label">
+            <input type="radio" formControlName="targetAllUsers" [value]="false">
+            Specific User (by User ID)
+          </label>
+        </div>
+      </div>
+
+      <div class="form-group" *ngIf="!notificationForm.get('targetAllUsers')?.value">
+        <label for="userId">User ID</label>
+        <input type="text" id="userId" formControlName="userId"
+               placeholder="Enter user UUID (e.g., feb3576a-dc67-48eb-b6d7-866b4bfbb371)">
+        <div class="error" *ngIf="notificationForm.get('userId')?.invalid && notificationForm.get('userId')?.touched">
+          <span *ngIf="notificationForm.get('userId')?.errors?.['required']">User ID is required for specific user</span>
+          <span *ngIf="notificationForm.get('userId')?.errors?.['invalidUUID']">Invalid UUID format</span>
+        </div>
+        <div class="hint" *ngIf="notificationForm.get('targetAllUsers')?.value === false && notificationForm.get('userId')?.value">
+          Will send only to this user
+        </div>
+      </div>
+
+      <!-- Form-level error for userIdRequired -->
+      <div class="error-message" *ngIf="notificationForm.errors?.['userIdRequired'] && !notificationForm.get('targetAllUsers')?.value">
+        User ID is required when sending to a specific user
+      </div>
+
+      <div class="form-group">
+        <label for="title">Title</label>
+        <input type="text" id="title" formControlName="title"
+               placeholder="e.g., New Feature: Chatbot is Now Live!">
+        <div class="error" *ngIf="notificationForm.get('title')?.invalid && notificationForm.get('title')?.touched">
+          Title is required (max 255 characters)
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="message">Message</label>
+        <textarea id="message" formControlName="message" rows="4"
+                  placeholder="Enter your notification message here..."></textarea>
+        <div class="error" *ngIf="notificationForm.get('message')?.invalid && notificationForm.get('message')?.touched">
+          Message is required (max 1000 characters)
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="type">Type</label>
+          <select id="type" formControlName="type">
+            <option [value]="NotificationType.ADMIN_ANNOUNCEMENT">Admin Announcement</option>
+            <option [value]="NotificationType.NEW_CONTENT">New Content</option>
+            <option [value]="NotificationType.SYSTEM_ALERT">System Alert</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="priority">Priority</label>
+          <select id="priority" formControlName="priority">
+            <option [value]="NotificationPriority.LOW">Low</option>
+            <option [value]="NotificationPriority.MEDIUM">Medium</option>
+            <option [value]="NotificationPriority.HIGH">High</option>
+            <!-- <option [value]="NotificationPriority.URGENT">Urgent</option> -->
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="actionUrl">Action URL (optional)</label>
+        <input type="text" id="actionUrl" formControlName="actionUrl"
+               >
+        <div class="hint">Where the user should be taken when they click the notification</div>
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" class="btn-send" [disabled]="notificationForm.invalid">
+          Send Notification
+        </button>
+        <button type="button" class="btn-reset" (click)="notificationForm.reset()">
+          Clear Form
+        </button>
+      </div>
+
+      <div class="success-message" *ngIf="showSuccess">
+        ✓ Notification sent successfully!
+      </div>
+    </form>
+  </div>
+</div>

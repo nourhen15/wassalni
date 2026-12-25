@@ -1,0 +1,214 @@
+<div class="complaints-page">
+  <div class="container">
+    <div class="content-wrapper">
+
+      <!-- Page Header -->
+      <div class="page-header text-center">
+        <h1 class="page-title">Report an Issue</h1>
+        <p class="page-subtitle">
+          We're here to help. Submit your complaint and we'll get back to you promptly.
+        </p>
+      </div>
+
+      <!-- Complaint Form -->
+      <div class="complaint-card">
+        <form (ngSubmit)="onSubmit()">
+
+          <!-- ✅ File Upload + IA — EN PREMIER pour pré-remplir -->
+          <div class="form-group">
+            <label class="form-label">
+              📸 Photo — AI Auto-fill
+              <span class="ai-badge">Powered by AI</span>
+            </label>
+
+            <div class="upload-zone"
+                 [class.active]="form.attachments.length > 0"
+                 (dragover)="$event.preventDefault()"
+                 (drop)="onDrop($event)">
+              <input type="file"
+                     accept="image/*"
+                     class="file-input"
+                     id="fileUpload"
+                     (change)="onFileUpload($event)">
+              <label for="fileUpload" class="upload-label">
+                <svg class="upload-icon" viewBox="0 0 24 24"
+                     fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                  <polyline points="17,8 12,3 7,8"/>
+                  <line x1="12" y1="3" x2="12" y2="15"/>
+                </svg>
+                <span>Upload a photo — AI will analyze it</span>
+                <small>JPG, PNG up to 5MB — form will be auto-filled</small>
+              </label>
+            </div>
+
+            <!-- Preview image -->
+            <div class="image-preview" *ngIf="imagePreview">
+              <img [src]="imagePreview" alt="Preview">
+              <button type="button" class="remove-preview"
+                      (click)="removeImage()">✕</button>
+            </div>
+
+            <!-- AI Analyzing -->
+            <div class="ai-analyzing" *ngIf="isAnalyzing">
+              <div class="ai-spinner"></div>
+              <span>🤖 AI is analyzing your image...</span>
+            </div>
+
+            <!-- AI Result -->
+            <div class="ai-result" *ngIf="aiResult && !isAnalyzing">
+              <div class="ai-result-header">
+                <span class="ai-icon">🤖</span>
+                <span class="ai-title">AI Analysis Result</span>
+                <span class="ai-confidence">
+                  {{ aiResult.confidence }}% confidence
+                </span>
+              </div>
+              <div class="ai-result-body">
+                <div class="ai-detected">
+                  Detected: <strong>
+                    {{ aiResult.detected_class | titlecase }}
+                  </strong>
+                </div>
+                <div class="ai-prefilled">
+                  ✅ Form has been pre-filled. You can modify the fields below.
+                </div>
+                <div class="ai-top3">
+                  <small *ngFor="let item of aiResult.top3">
+                    {{ item.class }}: {{ item.confidence }}% &nbsp;
+                  </small>
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- Issue Type -->
+          <div class="form-group">
+            <label class="form-label">
+              Issue Type <span class="required">*</span>
+            </label>
+            <select class="form-select" [(ngModel)]="form.type"
+                    name="type" required>
+              <option value="" disabled selected>Select a category</option>
+              <option *ngFor="let type of issueTypes"
+                      [value]="type.value">
+                {{ type.label }}
+              </option>
+            </select>
+          </div>
+
+          <!-- Title -->
+          <div class="form-group">
+            <label class="form-label">Title</label>
+            <input type="text" class="form-input"
+                   [(ngModel)]="form.title" name="title"
+                   placeholder="Brief summary of your issue (optional)">
+            <small class="form-hint">
+              Leave blank to auto-generate from issue type.
+            </small>
+          </div>
+
+          <!-- Booking ID -->
+          <div class="form-group">
+            <label class="form-label">Booking ID</label>
+            <input type="text" class="form-input"
+                   [(ngModel)]="form.bookingId" name="bookingId"
+                   placeholder="Related booking ID (if applicable)">
+            <small class="form-hint">
+              If this complaint is related to a specific booking.
+            </small>
+          </div>
+
+          <!-- Description -->
+          <div class="form-group">
+            <label class="form-label">
+              Description <span class="required">*</span>
+            </label>
+            <textarea class="form-textarea" rows="6"
+                      [(ngModel)]="form.description" name="description"
+                      [maxLength]="maxDescriptionLength"
+                      placeholder="Please provide detailed information..."
+                      required></textarea>
+            <div class="char-count" [class.warning]="remainingChars < 50">
+              {{ remainingChars }} characters remaining
+            </div>
+          </div>
+
+          <!-- Success/Error Messages -->
+          <div class="form-messages"
+               *ngIf="submissionMessage || submissionError">
+            <div class="success-message" *ngIf="submissionMessage">
+              <svg class="message-icon" viewBox="0 0 24 24"
+                   fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                <polyline points="22,4 12,14.01 9,11.01"/>
+              </svg>
+              {{ submissionMessage }}
+            </div>
+            <div class="error-message" *ngIf="submissionError">
+              <svg class="message-icon" viewBox="0 0 24 24"
+                   fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10"/>
+                <line x1="15" y1="9" x2="9" y2="15"/>
+                <line x1="9" y1="9" x2="15" y2="15"/>
+              </svg>
+              {{ submissionError }}
+            </div>
+          </div>
+
+          <!-- Submit -->
+          <div class="form-actions">
+            <button type="submit" class="submit-btn"
+                    [disabled]="isSubmitting || isAnalyzing">
+              <svg *ngIf="!isSubmitting" class="btn-icon"
+                   viewBox="0 0 24 24" fill="none"
+                   stroke="currentColor" stroke-width="2">
+                <line x1="22" y1="2" x2="11" y2="13"/>
+                <polygon points="22,3 2,3 10,13 12,21 21,10 22,3"/>
+              </svg>
+              <svg *ngIf="isSubmitting" class="btn-icon spin"
+                   viewBox="0 0 24 24" fill="none"
+                   stroke="currentColor" stroke-width="2">
+                <line x1="12" y1="2" x2="12" y2="6"/>
+                <line x1="12" y1="18" x2="12" y2="22"/>
+                <line x1="4.93" y1="4.93" x2="7.76" y2="7.76"/>
+                <line x1="16.24" y1="16.24" x2="19.07" y2="19.07"/>
+                <line x1="2" y1="12" x2="6" y2="12"/>
+                <line x1="18" y1="12" x2="22" y2="12"/>
+                <line x1="4.93" y1="19.07" x2="7.76" y2="16.24"/>
+                <line x1="16.24" y1="7.76" x2="19.07" y2="4.93"/>
+              </svg>
+              {{ isAnalyzing ? 'AI Analyzing...' :
+                 isSubmitting ? 'Submitting...' : 'Submit Complaint' }}
+            </button>
+          </div>
+
+        </form>
+      </div>
+
+      <!-- Contact Info -->
+      <div class="contact-section text-center">
+        <p class="contact-text">Prefer to talk to someone?</p>
+        <a href="tel:1-800-BUS-BOOK" class="contact-btn">
+          <svg viewBox="0 0 24 24" fill="none"
+               stroke="currentColor" stroke-width="2">
+            <path d="M22 16.92v3a2 2 0 0 1-2.18 2
+                     19.79 19.79 0 0 1-8.63-3.07
+                     19.5 19.5 0 0 1-6-6
+                     19.79 19.79 0 0 1-3.07-8.67
+                     A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72
+                     12.84 12.84 0 0 0 .7 2.81
+                     2 2 0 0 1-.45 2.11L8.09 9.91
+                     a16 16 0 0 0 6 6l1.27-1.27
+                     a2 2 0 0 1 2.11-.45
+                     12.84 12.84 0 0 0 2.81.7
+                     A2 2 0 0 1 22 16.92z"/>
+          </svg>
+          Call Us 24/7
+        </a>
+      </div>
+
+    </div>
+  </div>
+</div>

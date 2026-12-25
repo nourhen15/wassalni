@@ -1,0 +1,223 @@
+/* ═══════════════════════════════════════════════════════════════
+   FOOTER — REFINED DARK FOOTER WITH GRADIENT ACCENTS
+   ═══════════════════════════════════════════════════════════════ */
+
+.site-footer {
+  background: var(--gray-900);
+  color: var(--gray-300);
+  margin-top: auto;
+  position: relative;
+  overflow: hidden;
+}
+
+.site-footer::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: var(--gradient-primary);
+}
+
+.dark-mode .site-footer {
+  background: #080a14;
+}
+
+.footer-container {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 4.5rem 2rem 2rem;
+  position: relative;
+}
+
+.footer-main {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr 1fr;
+  gap: 3.5rem;
+  margin-bottom: 3.5rem;
+}
+
+/* ── Brand Section ── */
+.footer-brand {
+  max-width: 320px;
+}
+
+.footer-logo {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  text-decoration: none;
+  color: white;
+  font-weight: 800;
+  font-size: 1.375rem;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  letter-spacing: -0.03em;
+  margin-bottom: 1.25rem;
+  transition: opacity var(--transition-base);
+}
+
+.footer-logo:hover {
+  opacity: 0.9;
+}
+
+.logo-icon {
+  width: 30px;
+  height: 30px;
+  color: var(--primary-400);
+  filter: drop-shadow(0 2px 6px rgba(var(--primary-rgb), 0.3));
+}
+
+.footer-logo span {
+  background: var(--gradient-primary);
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.tagline {
+  color: var(--gray-400);
+  line-height: 1.7;
+  margin-bottom: 1.75rem;
+  font-size: 0.9375rem;
+}
+
+.social-links {
+  display: flex;
+  gap: 0.625rem;
+}
+
+.social-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  background: var(--gray-800);
+  border: 1px solid var(--gray-700);
+  border-radius: var(--radius-md);
+  color: var(--gray-400);
+  transition: all 0.3s var(--ease-out);
+}
+
+.social-link:hover {
+  background: var(--gradient-primary);
+  border-color: transparent;
+  color: white;
+  transform: translateY(-3px);
+  box-shadow: 0 8px 20px rgba(var(--primary-rgb), 0.3);
+}
+
+.social-icon {
+  width: 18px;
+  height: 18px;
+}
+
+/* ── Footer Links ── */
+.footer-heading {
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: white;
+  margin-bottom: 1.5rem;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+}
+
+.link-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.link-list li {
+  margin-bottom: 0.875rem;
+}
+
+.link-list a {
+  color: var(--gray-400);
+  text-decoration: none;
+  font-size: 0.9rem;
+  font-weight: 400;
+  transition: all 0.25s var(--ease-out);
+  position: relative;
+  display: inline-block;
+}
+
+.link-list a::after {
+  content: '';
+  position: absolute;
+  bottom: -2px;
+  left: 0;
+  width: 0;
+  height: 1px;
+  background: var(--primary-400);
+  transition: width 0.3s var(--ease-out);
+}
+
+.link-list a:hover {
+  color: white;
+}
+
+.link-list a:hover::after {
+  width: 100%;
+}
+
+/* ── Footer Bottom ── */
+.footer-bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 2rem;
+  border-top: 1px solid var(--gray-800);
+}
+
+.copyright,
+.credit {
+  color: var(--gray-500);
+  font-size: 0.8125rem;
+  margin: 0;
+}
+
+.credit {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.heart-icon {
+  width: 14px;
+  height: 14px;
+  fill: var(--danger);
+  vertical-align: middle;
+  animation: pulse 2s ease-in-out infinite;
+}
+
+/* ── Responsive ── */
+@media (max-width: 768px) {
+  .footer-main {
+    grid-template-columns: 1fr 1fr;
+    gap: 2rem;
+  }
+
+  .footer-brand {
+    grid-column: span 2;
+    max-width: none;
+  }
+
+  .footer-bottom {
+    flex-direction: column;
+    gap: 0.75rem;
+    text-align: center;
+  }
+}
+
+@media (max-width: 480px) {
+  .footer-main {
+    grid-template-columns: 1fr;
+  }
+
+  .footer-brand {
+    grid-column: span 1;
+  }
+}

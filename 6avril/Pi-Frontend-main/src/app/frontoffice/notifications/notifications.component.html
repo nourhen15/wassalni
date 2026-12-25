@@ -1,0 +1,63 @@
+<div class="notifications-container">
+
+  <div class="page-header">
+    <h1>Notifications</h1>
+    <div class="filters">
+      <button class="btn-filter" [class.active]="!unreadOnly" (click)="unreadOnly = false; loadNotifications()">
+        All
+      </button>
+      <button class="btn-filter" [class.active]="unreadOnly" (click)="unreadOnly = true; loadNotifications()">
+        Unread
+      </button>
+    </div>
+  </div>
+
+  <!-- Loading -->
+  <div class="loading-indicator" *ngIf="loading">
+    <div class="spinner"></div>
+    <p>Loading notifications...</p>
+  </div>
+
+  <!-- Error -->
+  <div class="error-message" *ngIf="!loading && error">
+    <p>{{ error }}</p>
+    <button (click)="loadNotifications()">Retry</button>
+  </div>
+
+  <!-- Empty -->
+  <div class="empty-state" *ngIf="!loading && !error && notifications.length === 0">
+    <div class="empty-icon">🔔</div>
+    <h3>No notifications yet</h3>
+    <p>When you receive notifications, they'll appear here.</p>
+  </div>
+
+  <!-- List -->
+  <div class="notifications-list" *ngIf="!loading && !error && notifications.length > 0">
+    <div class="notification-item" *ngFor="let notification of notifications"
+         [class.unread]="!notification.read">
+
+      <div class="notification-content">
+        <div class="notification-header">
+          <span class="type-badge" [ngClass]="getTypeClass(notification.type)">{{ notification.type }}</span>
+          <span class="time">{{ formatDate(notification.createdAt) }}</span>
+        </div>
+
+        <h3>{{ notification.title }}</h3>
+        <p>{{ notification.message }}</p>
+
+        <div class="notification-actions" *ngIf="!notification.read">
+          <button class="btn-mark-read" (click)="markAsRead(notification.id)">Mark as read</button>
+        </div>
+      </div>
+
+      <button class="btn-delete" (click)="deleteNotification(notification.id)" title="Delete">×</button>
+    </div>
+  </div>
+
+  <!-- Pagination -->
+  <div class="pagination" *ngIf="totalPages > 1">
+    <button (click)="prevPage()" [disabled]="currentPage === 0">Previous</button>
+    <span>Page {{ currentPage + 1 }} of {{ totalPages }}</span>
+    <button (click)="nextPage()" [disabled]="currentPage >= totalPages - 1">Next</button>
+  </div>
+</div>

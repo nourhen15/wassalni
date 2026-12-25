@@ -1,0 +1,42 @@
+<div class="payment-summary">
+  <h3>Order Summary</h3>
+
+  <div class="summary-item" *ngIf="booking?.departure && booking?.arrival">
+    <span class="label">Route:</span>
+    <span class="value">{{ booking.departure }} → {{ booking.arrival }}</span>
+  </div>
+
+  <div class="summary-item">
+    <span class="label">Passengers:</span>
+    <span class="value">{{ booking?.tickets?.length || 0 }}</span>
+  </div>
+
+  <div class="summary-item" *ngIf="booking?.id">
+    <span class="label">Booking ID:</span>
+    <span class="value booking-id">{{ booking.id }}</span>
+  </div>
+
+  <hr class="divider">
+
+  <div class="total-section">
+    <div class="total-row">
+      <span class="label">Subtotal:</span>
+      <span class="value">{{ booking.totalPrice | currency:'TND' }}</span>
+    </div>
+    <div class="total-row" *ngIf="tax > 0">
+      <span class="label">Tax ({{ taxRate * 100 }}%):</span>
+      <span class="value">{{ tax | currency:'TND' }}</span>
+    </div>
+    <div class="total-row final">
+      <span class="label">Total:</span>
+      <span class="value">{{ total | currency:'TND' }}</span>
+    </div>
+  </div>
+
+  <div class="secure-note">
+    <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16">
+      <path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"/>
+    </svg>
+    <span>Payment secured by Mock Gateway</span>
+  </div>
+</div>

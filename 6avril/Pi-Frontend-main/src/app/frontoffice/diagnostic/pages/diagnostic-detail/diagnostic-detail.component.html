@@ -1,0 +1,65 @@
+<div class="diagnostic-detail-page">
+  <div class="container">
+
+    <div class="page-header">
+      <button class="btn-back" (click)="goBack()">← Back</button>
+      <h1>Diagnostic Details</h1>
+    </div>
+
+    <div *ngIf="errorMessage" class="alert alert-error">{{ errorMessage }}</div>
+    <div *ngIf="loading" class="loading-spinner">Loading...</div>
+
+    <ng-container *ngIf="!loading && !errorMessage && diagnostic">
+      <div class="score-card" [ngClass]="scoreClass(diagnostic.scoreSante)">
+        <div class="score-number">{{ diagnostic.scoreSante ?? '—' }}</div>
+        <div class="score-text">{{ scoreLabel(diagnostic.scoreSante) }}</div>
+      </div>
+
+      <div class="detail-section">
+        <h3>Bus Information</h3>
+        <div class="detail-grid">
+          <div class="detail-item">
+            <span class="label">Bus ID</span>
+            <code>{{ diagnostic.busId }}</code>
+          </div>
+          <div class="detail-item">
+            <span class="label">Date</span>
+            <span>{{ diagnostic.dateDiagnostic }}</span>
+          </div>
+          <div class="detail-item">
+            <span class="label">Mileage</span>
+            <span>{{ diagnostic.kilometrage }} km</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="detail-section">
+        <h3>Vehicle Conditions</h3>
+        <div class="detail-grid">
+          <div class="detail-item">
+            <span class="label">Engine</span>
+            <span>{{ labelMoteur(diagnostic.etatMoteur) }}</span>
+          </div>
+          <div class="detail-item">
+            <span class="label">Tires</span>
+            <span>{{ labelPneu(diagnostic.etatPneu) }}</span>
+          </div>
+          <div class="detail-item">
+            <span class="label">Oil Level</span>
+            <span>{{ labelHuile(diagnostic.niveauHuile) }}</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="detail-section" *ngIf="diagnostic.remarque">
+        <h3>Remarks</h3>
+        <p>{{ diagnostic.remarque }}</p>
+      </div>
+    </ng-container>
+
+    <div *ngIf="!loading && !errorMessage && !diagnostic" class="empty-state">
+      <p>Diagnostic not found.</p>
+    </div>
+
+  </div>
+</div>
